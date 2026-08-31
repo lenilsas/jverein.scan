@@ -1,33 +1,525 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="
-             http://maven.apache.org/POM/4.0.0
-             https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 
-    <modelVersion>4.0.0</modelVersion>
+	<modelVersion>4.0.0</modelVersion>
 
-    <groupId>de.jverein</groupId>
-    <artifactId>jverein.scan</artifactId>
-    <version>0.1.0</version>
+	<!-- ========================================================= -->
+	<!-- Projekt                                                    -->
+	<!-- ========================================================= -->
 
-    <properties>
-        <maven.compiler.release>17</maven.compiler.release>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
+	<groupId>de.jverein</groupId>
+	<artifactId>jverein.scan</artifactId>
+	<version>0.1.0</version>
 
-    <dependencies>
+	<name>jverein.scan</name>
 
-        <!-- Jameica -->
-        <dependency>
-            <groupId>de.willuhn</groupId>
-            <artifactId>jameica</artifactId>
-            <version>...</version>
-            <scope>provided</scope>
-        </dependency>
+	<description>
+		Scanner-Unterstützung für Jameica/JVerein
+	</description>
 
-    </dependencies>
+	<packaging>jar</packaging>
+
+
+	<!-- ========================================================= -->
+	<!-- Eigenschaften                                              -->
+	<!-- ========================================================= -->
+
+	<properties>
+
+		<maven.compiler.release>17</maven.compiler.release>
+
+		<project.build.sourceEncoding>
+			UTF-8
+		</project.build.sourceEncoding>
+
+		<!--
+            Runtime für die .NET-Bridge.
+
+            Unter Linux:
+                linux-x64
+
+            Unter Windows:
+                win-x64
+        -->
+		<scanner.runtime>linux-x64</scanner.runtime>
+
+		<!-- Lokales Jameica -->
+		<jameica.home>
+			/home/nils/git/jameica
+		</jameica.home>
+
+	</properties>
+
+
+	<!-- ========================================================= -->
+	<!-- Dependencies                                               -->
+	<!-- ========================================================= -->
+
+	<dependencies>
+
+		<!-- ===================================================== -->
+		<!-- Jameica API                                            -->
+		<!-- ===================================================== -->
+
+		<dependency>
+			<groupId>de.willuhn</groupId>
+			<artifactId>jameica-lib</artifactId>
+			<version>1.0</version>
+			<scope>system</scope>
+
+			<systemPath>
+				${jameica.home}/releases/jameica-lib.jar
+			</systemPath>
+		</dependency>
+
+
+		<!-- ===================================================== -->
+		<!-- Willuhn Util                                           -->
+		<!-- ===================================================== -->
+
+		<dependency>
+			<groupId>de.willuhn</groupId>
+			<artifactId>willuhn-util</artifactId>
+			<version>1.0</version>
+			<scope>system</scope>
+
+			<systemPath>
+				${jameica.home}/lib/de_willuhn_util/de_willuhn_util.jar
+			</systemPath>
+		</dependency>
+
+
+		<!-- ===================================================== -->
+		<!-- SWT Linux                                             -->
+		<!-- ===================================================== -->
+
+		<dependency>
+			<groupId>org.eclipse.swt</groupId>
+			<artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId>
+			<version>3.126.0</version>
+			<scope>system</scope>
+
+			<systemPath>
+				${jameica.home}/lib/swt/linux64/swt.jar
+			</systemPath>
+		</dependency>
+		<!-- ===================================================== -->
+		<!-- Jackson JSON                                           -->
+		<!-- ===================================================== -->
+
+		<dependency>
+			<groupId>com.fasterxml.jackson.core</groupId>
+			<artifactId>jackson-databind</artifactId>
+			<version>2.20.0</version>
+		</dependency>
+	</dependencies>
+
+
+	<!-- ========================================================= -->
+	<!-- Build                                                      -->
+	<!-- ========================================================= -->
+
+	<build>
+
+		<finalName>jameica.scanner</finalName>
+
+
+		<!-- ===================================================== -->
+		<!-- Java-Quellcode                                        -->
+		<!-- ===================================================== -->
+
+		<sourceDirectory>
+			src
+		</sourceDirectory>
+
+
+		<!-- ===================================================== -->
+		<!-- Ressourcen                                             -->
+		<!-- ===================================================== -->
+
+		<resources>
+
+			<resource>
+				<directory>src</directory>
+
+				<excludes>
+					<exclude>**/*.java</exclude>
+				</excludes>
+
+			</resource>
+
+		</resources>
+
+
+		<!-- ===================================================== -->
+		<!-- Plugins                                                -->
+		<!-- ===================================================== -->
+
+		<plugins>
+
+
+			<!-- ================================================= -->
+			<!-- Java Compiler                                     -->
+			<!-- ================================================= -->
+
+			<plugin>
+
+				<groupId>
+					org.apache.maven.plugins
+				</groupId>
+
+				<artifactId>
+					maven-compiler-plugin
+				</artifactId>
+
+				<version>3.14.0</version>
+
+				<configuration>
+
+					<release>
+						${maven.compiler.release}
+					</release>
+
+					<encoding>
+						${project.build.sourceEncoding}
+					</encoding>
+
+					<debug>true</debug>
+
+				</configuration>
+
+			</plugin>
+
+
+			<!-- ================================================= -->
+			<!-- JAR                                                -->
+			<!-- ================================================= -->
+
+			<plugin>
+
+				<groupId>
+					org.apache.maven.plugins
+				</groupId>
+
+				<artifactId>
+					maven-jar-plugin
+				</artifactId>
+
+				<version>3.4.2</version>
+
+				<configuration>
+
+					<archive>
+
+						<manifest>
+
+							<addDefaultImplementationEntries>
+								true
+							</addDefaultImplementationEntries>
+
+						</manifest>
+
+						<manifestEntries>
+
+							<Implementation-Title>
+								jverein.scan
+							</Implementation-Title>
+
+							<Implementation-Version>
+								${project.version}
+							</Implementation-Version>
+
+						</manifestEntries>
+
+					</archive>
+
+				</configuration>
+
+			</plugin>
+
+
+			<!-- ================================================= -->
+			<!-- .NET Scanner Bridge bauen                         -->
+			<!-- ================================================= -->
+
+			<plugin>
+
+				<groupId>
+					org.codehaus.mojo
+				</groupId>
+
+				<artifactId>
+					exec-maven-plugin
+				</artifactId>
+
+				<version>3.5.0</version>
+
+				<executions>
+
+					<execution>
+
+						<id>
+							build-scanner-bridge
+						</id>
+
+						<phase>prepare-package</phase>
+
+						<goals>
+
+							<goal>
+								exec
+							</goal>
+
+						</goals>
+
+						<configuration>
+
+							<executable>
+								dotnet
+							</executable>
+
+							<workingDirectory>
+								${project.basedir}/scanner-bridge
+							</workingDirectory>
+
+							<arguments>
+
+								<argument>
+									publish
+								</argument>
+
+								<argument>
+									scanner-bridge.csproj
+								</argument>
+
+								<argument>
+									--configuration
+								</argument>
+
+								<argument>
+									Release
+								</argument>
+
+								<argument>
+									--runtime
+								</argument>
+
+								<argument>
+									${scanner.runtime}
+								</argument>
+
+								<argument>
+									--self-contained
+								</argument>
+
+								<argument>
+									true
+								</argument>
+
+								<argument>
+									--output
+								</argument>
+
+								<argument>
+									${project.build.directory}/plugin/scanner/${scanner.runtime}
+								</argument>
+
+							</arguments>
+
+						</configuration>
+
+					</execution>
+
+				</executions>
+
+			</plugin>
+
+
+			<!-- ================================================= -->
+			<!-- plugin.xml kopieren                               -->
+			<!-- ================================================= -->
+
+			<plugin>
+
+				<groupId>
+					org.apache.maven.plugins
+				</groupId>
+
+				<artifactId>
+					maven-resources-plugin
+				</artifactId>
+
+				<version>3.3.1</version>
+
+				<executions>
+
+					<execution>
+
+						<id>
+							copy-plugin-files
+						</id>
+
+						<phase>
+							package
+						</phase>
+
+						<goals>
+
+							<goal>
+								copy-resources
+							</goal>
+
+						</goals>
+
+						<configuration>
+
+							<outputDirectory>
+								${project.build.directory}/plugin
+							</outputDirectory>
+
+							<resources>
+
+								<resource>
+
+									<directory>
+										${project.basedir}
+									</directory>
+
+									<includes>
+
+										<include>
+											plugin.xml
+										</include>
+
+									</includes>
+
+								</resource>
+
+							</resources>
+
+						</configuration>
+
+					</execution>
+
+				</executions>
+
+			</plugin>
+
+
+			<!-- ================================================= -->
+			<!-- Plugin-ZIP                                         -->
+			<!-- ================================================= -->
+
+			<plugin>
+
+				<groupId>
+					org.apache.maven.plugins
+				</groupId>
+
+				<artifactId>
+					maven-antrun-plugin
+				</artifactId>
+
+				<version>3.1.0</version>
+
+				<executions>
+
+					<execution>
+
+						<id>
+							create-plugin-zip
+						</id>
+
+						<phase>
+							package
+						</phase>
+
+						<configuration>
+
+							<target>
+
+								<!-- ================================= -->
+								<!-- Plugin-Verzeichnis                -->
+								<!-- ================================= -->
+
+								<mkdir
+									dir="${project.build.directory}/plugin" />
+
+
+								<!-- ================================= -->
+								<!-- Java-JAR                           -->
+								<!-- ================================= -->
+
+								<copy
+									file="${project.build.directory}/${project.build.finalName}.jar"
+									todir="${project.build.directory}/plugin" />
+
+
+								<!-- ================================= -->
+								<!-- Plugin-ZIP                         -->
+								<!-- ================================= -->
+
+								<zip
+									destfile="${project.build.directory}/${project.build.finalName}-${project.version}.zip">
+
+									<fileset
+										dir="${project.build.directory}/plugin" />
+
+								</zip>
+
+							</target>
+
+						</configuration>
+
+						<goals>
+
+							<goal>
+								run
+							</goal>
+
+						</goals>
+
+					</execution>
+
+				</executions>
+
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<version>3.7.0</version>
+
+				<executions>
+
+					<execution>
+						<id>copy-plugin-dependencies</id>
+						<phase>package</phase>
+
+						<goals>
+							<goal>copy-dependencies</goal>
+						</goals>
+
+						<configuration>
+
+							<outputDirectory>
+								${project.build.directory}/plugin/lib
+							</outputDirectory>
+
+							<includeScope>
+								runtime
+							</includeScope>
+
+						</configuration>
+
+					</execution>
+
+				</executions>
+			</plugin>
+		</plugins>
+
+	</build>
 
 </project>
-

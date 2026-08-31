@@ -1,416 +1,604 @@
 package de.meinplugin.scanner;
 
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
 
-public class Naps2ScannerService {
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
-    private Process runningProcess;
+public class Naps2ScannerService
+{
 
-    /**
-     * Ermittelt die unter dem aktuellen Betriebssystem
-     * verfügbaren NAPS2-Aufrufe.
+  private final ObjectMapper mapper = new ObjectMapper();
+
+  /*
+   * Die Bridge bleibt während der gesamten Lebensdauer dieses Service-Objekts
+   * laufen.
+   */
+  private Process runningProcess;
+
+  private BufferedWriter bridgeWriter;
+
+  private BufferedReader bridgeReader;
+
+  /*
+   * Gecachte Scannerliste.
+   *
+   * null = bisher noch nicht ermittelt.
+   */
+  private List<ScannerDevice> cachedScanners;
+
+  /**
+   * Liefert das Betriebssystem.
+   */
+  private String getOs()
+  {
+
+    return System.getProperty("os.name").toLowerCase();
+  }
+
+  /**
+   * Liefert das passende .NET-Runtime-Kürzel.
+   */
+  private String getRuntime()
+  {
+
+    String os = getOs();
+
+    if (os.contains("win"))
+    {
+      return "win-x64";
+    }
+
+    if (os.contains("mac"))
+    {
+      return "osx-x64";
+    }
+
+    return "linux-x64";
+  }
+
+  /**
+   * Ermittelt den Pfad zur Scanner-Bridge.
+   */
+  private Path findBridge() throws IOException
+  {
+
+    String os = System.getProperty("os.name").toLowerCase();
+
+    String runtime = getRuntime();
+
+    String executable = os.contains("win") ? "scanner-bridge.exe"
+        : "scanner-bridge";
+
+    /*
+     * Speicherort des geladenen Plugin-JARs.
+     *
+     * Normal:
+     *
+     * plugins/jameica.scanner/ jameica.scanner.jar
+     * scanner/linux-x64/scanner-bridge
      */
-    private List<List<String>> getNaps2Commands() {
+    try
+    {
 
-        List<List<String>> commands = new ArrayList<>();
+      Path jar = Path.of(Naps2ScannerService.class.getProtectionDomain()
+          .getCodeSource().getLocation().toURI());
 
-        String os =
-                System.getProperty("os.name")
-                        .toLowerCase();
+      Path pluginDirectory = Files.isRegularFile(jar) ? jar.getParent() : jar;
 
-        if (os.contains("win")) {
+      Path bridge = pluginDirectory.resolve("scanner").resolve(runtime)
+          .resolve(executable);
 
-            commands.add(
-                list(
-                    "NAPS2.Console.exe"
-                )
-            );
+      if (Files.isRegularFile(bridge) && Files.isExecutable(bridge))
+      {
 
-            commands.add(
-                list(
-                    "C:\\Program Files\\NAPS2\\NAPS2.Console.exe"
-                )
-            );
+        return bridge;
+      }
 
-            commands.add(
-                list(
-                    "C:\\Program Files (x86)\\NAPS2\\NAPS2.Console.exe"
-                )
-            );
+      /*
+       * Entwicklungsumgebung:
+       *
+       * target/classes -> ../plugin/scanner/...
+       */
+      Path developmentBridge = pluginDirectory.resolve("..").resolve("plugin")
+          .resolve("scanner").resolve(runtime).resolve(executable).normalize();
 
-        } else if (os.contains("mac")) {
+      if (Files.isRegularFile(developmentBridge)
+          && Files.isExecutable(developmentBridge))
+      {
 
-            commands.add(
-                list(
-                    "/Applications/NAPS2.app/Contents/MacOS/NAPS2",
-                    "console"
-                )
-            );
+        return developmentBridge;
+      }
 
-            commands.add(
-                list(
-                    "naps2",
-                    "console"
-                )
-            );
+      throw new IOException("Scanner-Bridge wurde nicht gefunden:\n" + bridge
+          + "\n\n" + "Entwicklungs-Pfad geprüft:\n" + developmentBridge + "\n\n"
+          + "Erwartete Runtime: " + runtime);
 
-        } else {
+    }
+    catch (Exception e)
+    {
 
-            commands.add(
-                list(
-                    "naps2",
-                    "console"
-                )
-            );
+      if (e instanceof IOException)
+      {
+        throw (IOException) e;
+      }
 
-            commands.add(
-                list(
-                    "flatpak",
-                    "run",
-                    "com.naps2.Naps2",
-                    "console"
-                )
-            );
-        }
+      throw new IOException(
+          "Pfad zur Scanner-Bridge konnte nicht " + "ermittelt werden.", e);
+    }
+  }
 
-        return commands;
+  /**
+   * Startet die Bridge genau einmal.
+   *
+   * Läuft die Bridge bereits, wird der vorhandene Prozess weiterverwendet.
+   */
+  private synchronized void startBridge() throws IOException
+  {
+
+    if (runningProcess != null && runningProcess.isAlive())
+    {
+
+      return;
     }
 
-    private static List<String> list(String... values) {
-        List<String> result = new ArrayList<>();
+    Path bridge = findBridge();
 
-        for (String value : values) {
-            result.add(value);
-        }
+    ProcessBuilder pb = new ProcessBuilder(bridge.toAbsolutePath().toString());
 
-        return result;
-    }
-
-    /**
-     * Sucht einen funktionierenden NAPS2-Aufruf.
+    /*
+     * stdout = ausschließlich JSON stderr = Fehlermeldungen/Debug
      */
-    private List<String> findNaps2()
-            throws IOException {
+    pb.redirectErrorStream(false);
 
-        for (List<String> command :
-                getNaps2Commands()) {
+    Process process = pb.start();
 
-            try {
+    runningProcess = process;
 
-                List<String> test =
-                        new ArrayList<>(command);
+    bridgeWriter = new BufferedWriter(new OutputStreamWriter(
+        process.getOutputStream(), StandardCharsets.UTF_8));
 
-                test.add("--help");
+    bridgeReader = new BufferedReader(new InputStreamReader(
+        process.getInputStream(), StandardCharsets.UTF_8));
+  }
 
-                ProcessBuilder pb =
-                        new ProcessBuilder(test);
+  /**
+   * Prüft, ob die Bridge noch läuft.
+   */
+  private synchronized boolean isBridgeRunning()
+  {
 
-                pb.redirectErrorStream(true);
+    return runningProcess != null && runningProcess.isAlive();
+  }
 
-                Process process = pb.start();
+  /**
+   * Sendet eine Anfrage an die bereits laufende Bridge.
+   *
+   * Die Bridge wird bei Bedarf einmalig gestartet.
+   */
+  private synchronized JsonNode send(String json) throws Exception
+  {
 
-                process.waitFor();
-
-                if (process.exitValue() == 0) {
-                    return command;
-                }
-
-            } catch (Exception ignored) {
-                // nächsten Kandidaten probieren
-            }
-        }
-
-        throw new IOException(
-                "NAPS2 wurde nicht gefunden. " +
-                "Bitte installieren Sie NAPS2."
-        );
-    }
-
-    /**
-     * Liefert alle Scanner.
+    /*
+     * Bridge nur starten, wenn sie noch nicht läuft.
      */
-    public List<ScannerDevice> getScanners()
-            throws Exception {
+    startBridge();
 
-        List<String> base =
-                findNaps2();
-
-        Set<ScannerDevice> result =
-                new LinkedHashSet<>();
-
-        for (String driver : getDrivers()) {
-
-            List<String> command =
-                    new ArrayList<>(base);
-
-            command.add(
-                    "--listdevices"
-            );
-
-            command.add(
-                    "--driver"
-            );
-
-            command.add(driver);
-
-            ProcessBuilder pb =
-                    new ProcessBuilder(command);
-
-            pb.redirectErrorStream(true);
-
-            Process process = pb.start();
-
-            try (
-                BufferedReader reader =
-                    new BufferedReader(
-                        new InputStreamReader(
-                            process.getInputStream(),
-                            StandardCharsets.UTF_8
-                        )
-                    )
-            ) {
-
-                String line;
-
-                while (
-                    (line = reader.readLine()) != null
-                ) {
-
-                    line = line.trim();
-
-                    if (!line.isEmpty()) {
-
-                        result.add(
-                            new ScannerDevice(
-                                line,
-                                driver
-                            )
-                        );
-                    }
-                }
-            }
-
-            process.waitFor();
-        }
-
-        return new ArrayList<>(result);
-    }
-
-    private List<String> getDrivers() {
-
-        String os =
-                System.getProperty("os.name")
-                        .toLowerCase();
-
-        List<String> result =
-                new ArrayList<>();
-
-        if (os.contains("win")) {
-
-            result.add("wia");
-            result.add("twain");
-            result.add("escl");
-
-        } else if (os.contains("mac")) {
-
-            result.add("apple");
-            result.add("twain");
-            result.add("escl");
-
-        } else {
-
-            result.add("sane");
-            result.add("escl");
-        }
-
-        return result;
-    }
-
-    /**
-     * Führt einen Scan durch.
+    /*
+     * Anfrage senden.
      */
-    public Path scan(
-            ScannerDevice scanner,
-            ScanOptions options,
-            Path output)
-            throws Exception {
+    bridgeWriter.write(json);
+    bridgeWriter.newLine();
+    bridgeWriter.flush();
 
-        Files.createDirectories(
-                output.getParent()
-        );
-
-        List<String> command =
-                new ArrayList<>(
-                    findNaps2()
-                );
-
-        command.add("-o");
-        command.add(
-                output.toAbsolutePath().toString()
-        );
-
-        command.add("--noprofile");
-
-        command.add("--driver");
-        command.add(scanner.getDriver());
-
-        command.add("--device");
-        command.add(scanner.getName());
-
-        command.add("--source");
-        command.add(
-                source(options.getSource())
-        );
-
-        command.add("--pagesize");
-        command.add(
-                options.getPageSize()
-        );
-
-        command.add("--dpi");
-        command.add(
-                Integer.toString(
-                    options.getDpi()
-                )
-        );
-
-        command.add("--bitdepth");
-        command.add(
-                bitDepth(
-                    options.getBitDepth()
-                )
-        );
-
-        if (options.isDeskew()) {
-            command.add("--deskew");
-        }
-
-        if (options.isOcr()) {
-
-            command.add("--ocrlang");
-            command.add(
-                    options.getOcrLanguage()
-            );
-        }
-
-        command.add("--force");
-
-        command.add("--verbose");
-
-        ProcessBuilder pb =
-                new ProcessBuilder(command);
-
-        pb.redirectErrorStream(true);
-
-        synchronized (this) {
-            runningProcess = pb.start();
-        }
-
-        StringBuilder log =
-                new StringBuilder();
-
-        try (
-            BufferedReader reader =
-                new BufferedReader(
-                    new InputStreamReader(
-                        runningProcess.getInputStream(),
-                        StandardCharsets.UTF_8
-                    )
-                )
-        ) {
-
-            String line;
-
-            while (
-                (line = reader.readLine()) != null
-            ) {
-
-                log.append(line)
-                    .append('\n');
-            }
-        }
-
-        int exitCode =
-                runningProcess.waitFor();
-
-        synchronized (this) {
-            runningProcess = null;
-        }
-
-        if (exitCode != 0) {
-
-            throw new IOException(
-                "NAPS2 konnte den Scan nicht durchführen.\n\n"
-                + log
-            );
-        }
-
-        if (!Files.exists(output)) {
-
-            throw new IOException(
-                "NAPS2 wurde beendet, aber keine "
-                + "PDF-Datei erzeugt.\n\n"
-                + log
-            );
-        }
-
-        return output;
-    }
-
-    /**
-     * Bricht einen laufenden Scan ab.
+    /*
+     * Genau eine JSON-Antwort lesen.
      */
-    public synchronized void cancel() {
+    String response = bridgeReader.readLine();
 
-        if (runningProcess != null) {
+    if (response == null)
+    {
 
-            runningProcess.destroy();
+      /*
+       * Bridge ist unerwartet beendet worden.
+       */
+      cleanupBridge();
 
-            runningProcess = null;
-        }
+      throw new IOException(
+          "Scanner-Bridge wurde beendet " + "und hat keine Antwort geliefert.");
     }
 
-    private String source(
-            ScanOptions.Source source) {
+    JsonNode result = mapper.readTree(response);
 
-        switch (source) {
+    if (!result.path("Success").asBoolean())
+    {
 
-            case GLASS:
-                return "glass";
+      String error = result.path("Error")
+          .asText("Unbekannter Fehler der Scanner-Bridge.");
 
-            case DUPLEX:
-                return "duplex";
-
-            case FEEDER:
-            default:
-                return "feeder";
-        }
+      throw new IOException(error);
     }
 
-    private String bitDepth(
-            ScanOptions.BitDepth depth) {
+    return result;
+  }
 
-        switch (depth) {
+  /**
+   * Liefert alle Scanner.
+   *
+   * Die Erkennung wird nur einmal durchgeführt.
+   *
+   * Bei weiteren Aufrufen wird die gecachte Liste zurückgegeben.
+   */
+  public synchronized List<ScannerDevice> getScanners() throws Exception
+  {
 
-            case GRAY:
-                return "gray";
+    /*
+     * Bereits erkannt?
+     */
+    if (cachedScanners != null)
+    {
 
-            case BW:
-                return "bw";
-
-            case COLOR:
-            default:
-                return "color";
-        }
+      return new ArrayList<>(cachedScanners);
     }
+
+    /*
+     * Scanner erstmalig erkennen.
+     */
+    String request = mapper
+        .writeValueAsString(new BridgeRequest("listDevices"));
+
+    JsonNode response = send(request);
+
+    JsonNode data = response.path("Data");
+
+    List<ScannerDevice> result = new ArrayList<>();
+
+    if (data.isArray())
+    {
+
+      Iterator<JsonNode> iterator = data.elements();
+
+      while (iterator.hasNext())
+      {
+
+        JsonNode device = iterator.next();
+
+        String id = device.path("id").asText();
+
+        String name = device.path("name").asText();
+
+        String driver = device.path("driver").asText();
+
+        if (id.isEmpty())
+        {
+          continue;
+        }
+
+        boolean supportsFlatbed =
+            device.path("supportsFlatbed")
+            .asBoolean(true);
+
+            boolean supportsFeeder =
+            device.path("supportsFeeder")
+            .asBoolean(false);
+
+            boolean supportsDuplex =
+            device.path("supportsDuplex")
+            .asBoolean(false);
+
+            boolean supportsColor =
+            device.path("supportsColor")
+            .asBoolean(true);
+
+            boolean supportsGrayscale =
+            device.path("supportsGrayscale")
+            .asBoolean(true);
+
+            boolean supportsBlackAndWhite =
+            device.path("supportsBlackAndWhite")
+            .asBoolean(false);
+
+            result.add(
+            new ScannerDevice(
+            id,
+            name,
+            driver,
+            supportsFlatbed,
+            supportsFeeder,
+            supportsDuplex,
+            supportsColor,
+            supportsGrayscale,
+            supportsBlackAndWhite
+            )
+            );
+      }
+    }
+
+    /*
+     * Ergebnis dauerhaft im Service speichern.
+     */
+    cachedScanners = new ArrayList<>(result);
+
+    return new ArrayList<>(cachedScanners);
+  }
+
+  /**
+   * Erzwingt eine erneute Scanner-Erkennung.
+   *
+   * Die Bridge selbst bleibt dabei laufen.
+   */
+  public synchronized List<ScannerDevice> refreshScanners() throws Exception
+  {
+
+    cachedScanners = null;
+
+    return getScanners();
+  }
+
+  /**
+   * Führt einen Scan über die laufende Bridge durch.
+   */
+  public synchronized Path scan(ScannerDevice scanner, ScanOptions options,
+      Path output) throws Exception
+  {
+
+    if (scanner == null)
+    {
+
+      throw new IllegalArgumentException("Kein Scanner angegeben.");
+    }
+
+    if (options == null)
+    {
+
+      throw new IllegalArgumentException("Keine Scan-Optionen angegeben.");
+    }
+
+    if (output == null)
+    {
+
+      throw new IllegalArgumentException("Keine Ausgabedatei angegeben.");
+    }
+
+    Path absoluteOutput = output.toAbsolutePath();
+
+    Path parent = absoluteOutput.getParent();
+
+    if (parent != null)
+    {
+
+      Files.createDirectories(parent);
+    }
+
+    /*
+     * Scan-Request aufbauen.
+     */
+    BridgeScanRequest request = new BridgeScanRequest();
+
+    request.command = "scan";
+
+    request.device = scanner.getId();
+
+    request.dpi = options.getDpi();
+
+    request.source = bridgeSource(options.getSource());
+
+    request.color = bridgeColor(options.getBitDepth());
+
+    request.output = absoluteOutput.toString();
+
+    String json = mapper.writeValueAsString(request);
+
+    JsonNode response;
+
+    try
+    {
+
+      response = send(json);
+
+    }
+    catch (Exception ex)
+    {
+
+      throw new IOException(
+          "Scanner konnte nicht gescannt werden.\n\n" + ex.getMessage(), ex);
+    }
+
+    JsonNode data = response.path("Data");
+
+    String file = data.path("file").asText(absoluteOutput.toString());
+
+    Path result = Path.of(file);
+
+    if (!Files.exists(result))
+    {
+
+      throw new IOException("Die Scanner-Bridge meldete einen "
+          + "erfolgreichen Scan, aber die PDF-Datei " + "existiert nicht:\n"
+          + result);
+    }
+
+    return result;
+  }
+
+  /**
+   * Bricht einen laufenden Scan ab.
+   *
+   * Die Bridge bleibt dabei bewusst am Leben.
+   */
+  public synchronized void cancel()
+  {
+
+    /*
+     * Wichtig:
+     *
+     * Wir beenden NICHT die Bridge.
+     *
+     * Dadurch kann sie für den nächsten Scan weiterverwendet werden.
+     */
+    if (runningProcess != null && runningProcess.isAlive())
+    {
+
+      /*
+       * Aktuell kann die Bridge selbst den Scan abbrechen. Falls später ein
+       * expliziter cancel-Befehl implementiert wird, sollte dieser hier
+       * gesendet werden.
+       */
+    }
+  }
+
+  /**
+   * Beendet die Scanner-Bridge endgültig.
+   *
+   * Diese Methode sollte beim Beenden des Plugins bzw. von Jameica aufgerufen
+   * werden.
+   */
+  public synchronized void shutdown()
+  {
+
+    cleanupBridge();
+  }
+
+  /**
+   * Räumt die Bridge-Ressourcen auf.
+   */
+  private synchronized void cleanupBridge()
+  {
+
+    if (bridgeWriter != null)
+    {
+
+      try
+      {
+        bridgeWriter.close();
+      }
+      catch (Exception ignored)
+      {
+      }
+
+      bridgeWriter = null;
+    }
+
+    if (bridgeReader != null)
+    {
+
+      try
+      {
+        bridgeReader.close();
+      }
+      catch (Exception ignored)
+      {
+      }
+
+      bridgeReader = null;
+    }
+
+    if (runningProcess != null)
+    {
+
+      try
+      {
+
+        if (runningProcess.isAlive())
+        {
+          runningProcess.destroy();
+        }
+
+      }
+      catch (Exception ignored)
+      {
+      }
+
+      runningProcess = null;
+    }
+  }
+
+  /**
+   * Quelle für die Scanner-Bridge.
+   */
+  private String bridgeSource(ScanOptions.Source source)
+  {
+
+    switch (source)
+    {
+
+      case GLASS:
+        return "flatbed";
+
+      case DUPLEX:
+        return "duplex";
+
+      case FEEDER:
+      default:
+        return "adf";
+    }
+  }
+
+  /**
+   * Farbe für die Scanner-Bridge.
+   */
+  private String bridgeColor(ScanOptions.BitDepth depth)
+  {
+
+    switch (depth)
+    {
+
+      case GRAY:
+        return "gray";
+
+      case BW:
+        /*
+         * Die Bridge unterstützt aktuell bewusst kein echtes BW.
+         */
+        return "color";
+
+      case COLOR:
+      default:
+        return "color";
+    }
+  }
+
+  /**
+   * Einfaches Request-Objekt.
+   */
+  private static class BridgeRequest
+  {
+
+    public String Command;
+
+    BridgeRequest(String command)
+    {
+
+      this.Command = command;
+    }
+  }
+
+  /**
+   * Scan-Request.
+   */
+  private static class BridgeScanRequest
+  {
+
+    public String command;
+
+    public String device;
+
+    public int dpi;
+
+    public String source;
+
+    public String color;
+
+    public String output;
+  }
 }
-

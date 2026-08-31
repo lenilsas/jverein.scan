@@ -1,15 +1,15 @@
 package de.meinplugin.scanner;
 
 import de.willuhn.jameica.gui.Action;
-import de.willuhn.util.ApplicationException;
 
 public class ScannerAction implements Action {
 
     @Override
-    public void handleAction(Object context)
-            throws ApplicationException {
+    public void handleAction(Object context) {
 
-        new ScanDialog().open();
+        ScanDialog dialog =
+                new ScanDialog();
+
+        dialog.open();
     }
 }
-

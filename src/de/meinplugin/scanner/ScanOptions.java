@@ -21,12 +21,6 @@ public class ScanOptions
 
   private String pageSize = "a4";
 
-  private boolean deskew = true;
-
-  private boolean ocr = true;
-
-  private String ocrLanguage = "deu";
-
   public int getDpi()
   {
     return dpi;
@@ -65,35 +59,5 @@ public class ScanOptions
   public void setPageSize(String pageSize)
   {
     this.pageSize = pageSize;
-  }
-
-  public boolean isDeskew()
-  {
-    return deskew;
-  }
-
-  public void setDeskew(boolean deskew)
-  {
-    this.deskew = deskew;
-  }
-
-  public boolean isOcr()
-  {
-    return ocr;
-  }
-
-  public void setOcr(boolean ocr)
-  {
-    this.ocr = ocr;
-  }
-
-  public String getOcrLanguage()
-  {
-    return ocrLanguage;
-  }
-
-  public void setOcrLanguage(String ocrLanguage)
-  {
-    this.ocrLanguage = ocrLanguage;
   }
 }

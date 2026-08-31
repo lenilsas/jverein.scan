@@ -31,10 +31,6 @@ public class ScanDialog
 
   private Combo colorCombo;
 
-  private Button deskew;
-
-  private Button ocr;
-
   private Button scanButton;
 
   private Button cancelButton;
@@ -44,50 +40,27 @@ public class ScanDialog
   private Text status;
 
   private final Naps2ScannerService service;
-  
+
   private List<ScannerDevice> scanners;
 
-  public ScanDialog() {
-
-    ScannerPlugin plugin =
-            ScannerPlugin.getInstance();
-
-    if (plugin == null) {
-
-        throw new IllegalStateException(
-            "ScannerPlugin ist noch nicht initialisiert."
-        );
-    }
-
-    service =
-            plugin.getScannerService();
-}
-  
-  /**
-   * Erstellt den Dialog mit dem zentralen Scanner-Service.
-   */
-  public ScanDialog(Naps2ScannerService service)
+  public ScanDialog()
   {
+    ScannerPlugin plugin = ScannerPlugin.getInstance();
 
-    if (service == null)
+    if (plugin == null)
     {
-
-      throw new IllegalArgumentException(
-          "Scanner-Service darf nicht null sein.");
+      throw new IllegalStateException(
+          "ScannerPlugin ist noch nicht initialisiert.");
     }
-
-    this.service = service;
+    service = plugin.getScannerService();
   }
 
   public void open()
   {
-
     Display display = Display.getDefault();
 
     shell = new Shell(display, SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL);
-
     shell.setText("Dokument scannen");
-
     shell.setSize(600, 500);
 
     GridLayout layout = new GridLayout(2, false);
@@ -96,16 +69,13 @@ public class ScanDialog
     layout.marginHeight = 15;
 
     shell.setLayout(layout);
-
     createControls();
-
     shell.open();
 
     loadScanners();
 
     while (!shell.isDisposed())
     {
-
       if (!display.readAndDispatch())
       {
         display.sleep();
@@ -115,123 +85,62 @@ public class ScanDialog
 
   private void createControls()
   {
-
     Label scannerLabel = new Label(shell, SWT.NONE);
-
     scannerLabel.setText("Scanner:");
-
     scannerCombo = new Combo(shell, SWT.READ_ONLY);
-
     scannerCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    
-    scannerCombo.addListener(
-        SWT.Selection,
-        event -> updateScannerCapabilities()
-    );
+    scannerCombo.addListener(SWT.Selection,
+        event -> updateScannerCapabilities());
 
     Label sourceLabel = new Label(shell, SWT.NONE);
-
     sourceLabel.setText("Quelle:");
-
     sourceCombo = new Combo(shell, SWT.READ_ONLY);
-
     sourceCombo.setItems("Glas", "Einzug (ADF)", "Duplex (ADF)");
-
     sourceCombo.select(1);
-
     sourceCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
     Label dpiLabel = new Label(shell, SWT.NONE);
-
     dpiLabel.setText("Auflösung:");
-
     dpiCombo = new Combo(shell, SWT.READ_ONLY);
-
     dpiCombo.setItems("150", "200", "300", "400", "600");
-
     dpiCombo.select(2);
-
     dpiCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
     Label colorLabel = new Label(shell, SWT.NONE);
-
     colorLabel.setText("Farbe:");
-
     colorCombo = new Combo(shell, SWT.READ_ONLY);
-
     colorCombo.setItems("Farbe", "Graustufen", "Schwarzweiß");
-
     colorCombo.select(0);
-
     colorCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
-    Label empty = new Label(shell, SWT.NONE);
-
-    empty.setText("");
-
-    deskew = new Button(shell, SWT.CHECK);
-
-    deskew.setText("Seiten automatisch begradigen");
-
-    deskew.setSelection(true);
-
-    deskew
-        .setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false, 2, 1));
-
-    ocr = new Button(shell, SWT.CHECK);
-
-    ocr.setText("OCR durchführen (Deutsch)");
-
-    ocr.setSelection(true);
-
-    ocr.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false, 2, 1));
-
     status = new Text(shell, SWT.MULTI | SWT.READ_ONLY | SWT.WRAP | SWT.BORDER);
-
     status.setText("Scanner werden gesucht ...");
-
     status.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 2, 1));
 
     progress = new ProgressBar(shell, SWT.INDETERMINATE);
-
     progress.setVisible(false);
-
     progress
         .setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
 
     scanButton = new Button(shell, SWT.PUSH);
-
     scanButton.setText("Scannen");
-
     scanButton.setEnabled(false);
-
     scanButton.addListener(SWT.Selection, event -> startScan());
 
     cancelButton = new Button(shell, SWT.PUSH);
-
     cancelButton.setText("Abbrechen");
-
-    cancelButton.addListener(SWT.Selection, event -> {
-
-      service.cancel();
-
-      shell.close();
-    });
+    cancelButton.addListener(SWT.Selection, event -> shell.close());
 
     scanButton.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, true, false));
-
     cancelButton
         .setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false));
   }
 
   private void loadScanners()
   {
-
     Thread thread = new Thread(() -> {
-
       try
       {
-
         /*
          * Der Service liefert beim ersten Aufruf die Scannerliste.
          *
@@ -247,31 +156,21 @@ public class ScanDialog
           }
 
           scanners = found;
-
           scannerCombo.removeAll();
-
           for (ScannerDevice scanner : scanners)
           {
-
             scannerCombo.add(scanner.toString());
           }
 
           if (!scanners.isEmpty())
           {
-              scannerCombo.select(0);
-
-              updateScannerCapabilities();
-
-              scanButton.setEnabled(true);
-
-              setStatus(
-                  scanners.size()
-                  + " Scanner gefunden."
-              );
+            scannerCombo.select(0);
+            updateScannerCapabilities();
+            scanButton.setEnabled(true);
+            setStatus(scanners.size() + " Scanner gefunden.");
           }
           else
           {
-
             setStatus(
                 "Kein Scanner gefunden." + "\n\n" + "Bitte prüfen Sie, ob "
                     + "der Scanner angeschlossen " + "ist.");
@@ -281,12 +180,9 @@ public class ScanDialog
       }
       catch (Exception e)
       {
-
         Display.getDefault().asyncExec(() -> {
-
           if (!shell.isDisposed())
           {
-
             setStatus(
                 "Fehler beim Erkennen " + "der Scanner:\n\n" + e.getMessage());
           }
@@ -295,13 +191,11 @@ public class ScanDialog
     }, "jameica-scanner-discovery");
 
     thread.setDaemon(true);
-
     thread.start();
   }
 
   private void startScan()
   {
-
     if (scanners == null || scanners.isEmpty()
         || scannerCombo.getSelectionIndex() < 0)
     {
@@ -309,281 +203,211 @@ public class ScanDialog
     }
 
     ScannerDevice scanner = scanners.get(scannerCombo.getSelectionIndex());
-
     ScanOptions options = new ScanOptions();
-
     switch (sourceCombo.getSelectionIndex())
     {
-
       case 0:
-
         options.setSource(ScanOptions.Source.GLASS);
-
         break;
-
       case 2:
-
         options.setSource(ScanOptions.Source.DUPLEX);
-
         break;
-
       default:
-
         options.setSource(ScanOptions.Source.FEEDER);
-
         break;
     }
 
     options.setDpi(Integer.parseInt(dpiCombo.getText()));
-
     switch (colorCombo.getSelectionIndex())
     {
-
       case 1:
-
         options.setBitDepth(ScanOptions.BitDepth.GRAY);
-
         break;
-
       case 2:
-
         options.setBitDepth(ScanOptions.BitDepth.BW);
-
         break;
-
       default:
-
         options.setBitDepth(ScanOptions.BitDepth.COLOR);
-
         break;
     }
 
-    options.setDeskew(deskew.getSelection());
-
-    options.setOcr(ocr.getSelection());
-
     Path output = createOutputFile();
-
     scanButton.setEnabled(false);
-
     progress.setVisible(true);
-
     setStatus("Scan läuft ...\n" + "Bitte warten.");
-
     Thread thread = new Thread(() -> {
-
       try
       {
-
         Path result = service.scan(scanner, options, output);
-
         Display.getDefault().asyncExec(() -> {
-
           if (shell.isDisposed())
           {
             return;
           }
-
           progress.setVisible(false);
-
           setStatus("Scan erfolgreich.\n\n" + result);
-
           scanButton.setEnabled(true);
         });
-
       }
       catch (Exception e)
       {
-
         Display.getDefault().asyncExec(() -> {
-
           if (shell.isDisposed())
           {
             return;
           }
-
           progress.setVisible(false);
-
           setStatus("Scan fehlgeschlagen:\n\n" + e.getMessage());
-
           scanButton.setEnabled(true);
         });
       }
     }, "jameica-scanner-scan");
 
     thread.setDaemon(true);
-
     thread.start();
   }
 
   private Path createOutputFile()
   {
-
     String date = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss")
         .format(new Date());
 
     Path directory = Paths.get(System.getProperty("user.home"), ".jameica",
         "scanner", "documents");
-
     try
     {
-
       Files.createDirectories(directory);
-
     }
     catch (Exception e)
     {
-
       throw new RuntimeException(
           "Dokumentenverzeichnis konnte nicht " + "angelegt werden.", e);
     }
-
     return directory.resolve("scan-" + date + ".pdf");
   }
 
   private void setStatus(String text)
   {
-
     if (!status.isDisposed())
     {
-
       status.setText(text);
     }
   }
-  
+
   private void updateScannerCapabilities()
   {
-  int index =
-  scannerCombo.getSelectionIndex();
+    int index = scannerCombo.getSelectionIndex();
 
-  if (index < 0
-      || scanners == null
-      || index >= scanners.size())
-  {
+    if (index < 0 || scanners == null || index >= scanners.size())
+    {
       return;
-  }
+    }
 
-  ScannerDevice scanner =
-      scanners.get(index);
-
-  /*
-   * Quelle neu aufbauen.
-   */
-  sourceCombo.removeAll();
-
-  if (scanner.supportsFlatbed())
-  {
+    ScannerDevice scanner = scanners.get(index);
+    /*
+     * Quelle neu aufbauen.
+     */
+    sourceCombo.removeAll();
+    if (scanner.supportsFlatbed())
+    {
       sourceCombo.add("Glas");
-  }
-
-  if (scanner.supportsFeeder())
-  {
+    }
+    if (scanner.supportsFeeder())
+    {
       sourceCombo.add("Einzug (ADF)");
-  }
-
-  if (scanner.supportsDuplex())
-  {
+    }
+    if (scanner.supportsDuplex())
+    {
       sourceCombo.add("Duplex (ADF)");
-  }
+    }
 
-  /*
-   * Sinnvolle Standardauswahl.
-   *
-   * Bevorzugt:
-   * 1. ADF
-   * 2. Glas
-   * 3. Duplex
-   */
-  if (scanner.supportsFeeder())
-  {
+    /*
+     * Sinnvolle Standardauswahl.
+     *
+     * Bevorzugt: 1. ADF 2. Glas 3. Duplex
+     */
+    if (scanner.supportsFeeder())
+    {
       selectSource("Einzug (ADF)");
-  }
-  else if (scanner.supportsFlatbed())
-  {
+    }
+    else if (scanner.supportsFlatbed())
+    {
       selectSource("Glas");
-  }
-  else if (scanner.supportsDuplex())
-  {
+    }
+    else if (scanner.supportsDuplex())
+    {
       selectSource("Duplex (ADF)");
-  }
-  else if (sourceCombo.getItemCount() > 0)
-  {
+    }
+    else if (sourceCombo.getItemCount() > 0)
+    {
       sourceCombo.select(0);
-  }
+    }
 
-  /*
-   * Farbauswahl anpassen.
-   */
-  colorCombo.removeAll();
-
-  if (scanner.supportsColor())
-  {
+    /*
+     * Farbauswahl anpassen.
+     */
+    colorCombo.removeAll();
+    if (scanner.supportsColor())
+    {
       colorCombo.add("Farbe");
-  }
-
-  if (scanner.supportsGrayscale())
-  {
+    }
+    if (scanner.supportsGrayscale())
+    {
       colorCombo.add("Graustufen");
-  }
-
-  if (scanner.supportsBlackAndWhite())
-  {
+    }
+    if (scanner.supportsBlackAndWhite())
+    {
       colorCombo.add("Schwarzweiß");
-  }
+    }
 
-  /*
-   * Farbe bevorzugen.
-   */
-  if (scanner.supportsColor())
-  {
+    /*
+     * Farbe bevorzugen.
+     */
+    if (scanner.supportsColor())
+    {
       selectColor("Farbe");
-  }
-  else if (scanner.supportsGrayscale())
-  {
+    }
+    else if (scanner.supportsGrayscale())
+    {
       selectColor("Graustufen");
-  }
-  else if (scanner.supportsBlackAndWhite())
-  {
+    }
+    else if (scanner.supportsBlackAndWhite())
+    {
       selectColor("Schwarzweiß");
-  }
-  else if (colorCombo.getItemCount() > 0)
-  {
+    }
+    else if (colorCombo.getItemCount() > 0)
+    {
       colorCombo.select(0);
-  }
+    }
 
-  /*
-   * UI aktualisieren.
-   */
-  shell.layout(true, true);
-
+    /*
+     * UI aktualisieren.
+     */
+    shell.layout(true, true);
 
   }
 
   private void selectSource(String text)
   {
-  for (int i = 0;
-  i < sourceCombo.getItemCount();
-  i++)
-  {
-  if (sourceCombo.getItem(i).equals(text))
-  {
-  sourceCombo.select(i);
-  return;
-  }
-  }
+    for (int i = 0; i < sourceCombo.getItemCount(); i++)
+    {
+      if (sourceCombo.getItem(i).equals(text))
+      {
+        sourceCombo.select(i);
+        return;
+      }
+    }
   }
 
   private void selectColor(String text)
   {
-  for (int i = 0;
-  i < colorCombo.getItemCount();
-  i++)
-  {
-  if (colorCombo.getItem(i).equals(text))
-  {
-  colorCombo.select(i);
-  return;
-  }
-  }
+    for (int i = 0; i < colorCombo.getItemCount(); i++)
+    {
+      if (colorCombo.getItem(i).equals(text))
+      {
+        colorCombo.select(i);
+        return;
+      }
+    }
   }
 }

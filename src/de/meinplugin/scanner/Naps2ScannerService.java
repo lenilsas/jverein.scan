@@ -38,32 +38,20 @@ public class Naps2ScannerService
   private List<ScannerDevice> cachedScanners;
 
   /**
-   * Liefert das Betriebssystem.
-   */
-  private String getOs()
-  {
-
-    return System.getProperty("os.name").toLowerCase();
-  }
-
-  /**
    * Liefert das passende .NET-Runtime-Kürzel.
    */
   private String getRuntime()
   {
-
-    String os = getOs();
+    String os = System.getProperty("os.name").toLowerCase();
 
     if (os.contains("win"))
     {
       return "win-x64";
     }
-
     if (os.contains("mac"))
     {
       return "osx-x64";
     }
-
     return "linux-x64";
   }
 
@@ -90,7 +78,6 @@ public class Naps2ScannerService
      */
     try
     {
-
       Path jar = Path.of(Naps2ScannerService.class.getProtectionDomain()
           .getCodeSource().getLocation().toURI());
 
@@ -101,7 +88,6 @@ public class Naps2ScannerService
 
       if (Files.isRegularFile(bridge) && Files.isExecutable(bridge))
       {
-
         return bridge;
       }
 
@@ -116,7 +102,6 @@ public class Naps2ScannerService
       if (Files.isRegularFile(developmentBridge)
           && Files.isExecutable(developmentBridge))
       {
-
         return developmentBridge;
       }
 
@@ -125,14 +110,12 @@ public class Naps2ScannerService
           + "Erwartete Runtime: " + runtime);
 
     }
+    catch (IOException e)
+    {
+      throw e;
+    }
     catch (Exception e)
     {
-
-      if (e instanceof IOException)
-      {
-        throw (IOException) e;
-      }
-
       throw new IOException(
           "Pfad zur Scanner-Bridge konnte nicht " + "ermittelt werden.", e);
     }
@@ -145,15 +128,12 @@ public class Naps2ScannerService
    */
   private synchronized void startBridge() throws IOException
   {
-
     if (runningProcess != null && runningProcess.isAlive())
     {
-
       return;
     }
 
     Path bridge = findBridge();
-
     ProcessBuilder pb = new ProcessBuilder(bridge.toAbsolutePath().toString());
 
     /*
@@ -170,15 +150,6 @@ public class Naps2ScannerService
 
     bridgeReader = new BufferedReader(new InputStreamReader(
         process.getInputStream(), StandardCharsets.UTF_8));
-  }
-
-  /**
-   * Prüft, ob die Bridge noch läuft.
-   */
-  private synchronized boolean isBridgeRunning()
-  {
-
-    return runningProcess != null && runningProcess.isAlive();
   }
 
   /**
@@ -208,24 +179,19 @@ public class Naps2ScannerService
 
     if (response == null)
     {
-
       /*
        * Bridge ist unerwartet beendet worden.
        */
       cleanupBridge();
-
       throw new IOException(
           "Scanner-Bridge wurde beendet " + "und hat keine Antwort geliefert.");
     }
 
     JsonNode result = mapper.readTree(response);
-
     if (!result.path("Success").asBoolean())
     {
-
       String error = result.path("Error")
           .asText("Unbekannter Fehler der Scanner-Bridge.");
-
       throw new IOException(error);
     }
 
@@ -241,13 +207,11 @@ public class Naps2ScannerService
    */
   public synchronized List<ScannerDevice> getScanners() throws Exception
   {
-
     /*
      * Bereits erkannt?
      */
     if (cachedScanners != null)
     {
-
       return new ArrayList<>(cachedScanners);
     }
 
@@ -258,25 +222,18 @@ public class Naps2ScannerService
         .writeValueAsString(new BridgeRequest("listDevices"));
 
     JsonNode response = send(request);
-
     JsonNode data = response.path("Data");
-
     List<ScannerDevice> result = new ArrayList<>();
 
     if (data.isArray())
     {
-
       Iterator<JsonNode> iterator = data.elements();
-
       while (iterator.hasNext())
       {
-
         JsonNode device = iterator.next();
 
         String id = device.path("id").asText();
-
         String name = device.path("name").asText();
-
         String driver = device.path("driver").asText();
 
         if (id.isEmpty())
@@ -284,46 +241,21 @@ public class Naps2ScannerService
           continue;
         }
 
-        boolean supportsFlatbed =
-            device.path("supportsFlatbed")
+        boolean supportsFlatbed = device.path("supportsFlatbed")
             .asBoolean(true);
-
-            boolean supportsFeeder =
-            device.path("supportsFeeder")
+        boolean supportsFeeder = device.path("supportsFeeder").asBoolean(false);
+        boolean supportsDuplex = device.path("supportsDuplex").asBoolean(false);
+        boolean supportsColor = device.path("supportsColor").asBoolean(true);
+        boolean supportsGrayscale = device.path("supportsGrayscale")
+            .asBoolean(true);
+        boolean supportsBlackAndWhite = device.path("supportsBlackAndWhite")
             .asBoolean(false);
 
-            boolean supportsDuplex =
-            device.path("supportsDuplex")
-            .asBoolean(false);
-
-            boolean supportsColor =
-            device.path("supportsColor")
-            .asBoolean(true);
-
-            boolean supportsGrayscale =
-            device.path("supportsGrayscale")
-            .asBoolean(true);
-
-            boolean supportsBlackAndWhite =
-            device.path("supportsBlackAndWhite")
-            .asBoolean(false);
-
-            result.add(
-            new ScannerDevice(
-            id,
-            name,
-            driver,
-            supportsFlatbed,
-            supportsFeeder,
-            supportsDuplex,
-            supportsColor,
-            supportsGrayscale,
-            supportsBlackAndWhite
-            )
-            );
+        result.add(new ScannerDevice(id, name, driver, supportsFlatbed,
+            supportsFeeder, supportsDuplex, supportsColor, supportsGrayscale,
+            supportsBlackAndWhite));
       }
     }
-
     /*
      * Ergebnis dauerhaft im Service speichern.
      */
@@ -339,9 +271,7 @@ public class Naps2ScannerService
    */
   public synchronized List<ScannerDevice> refreshScanners() throws Exception
   {
-
     cachedScanners = null;
-
     return getScanners();
   }
 
@@ -351,32 +281,24 @@ public class Naps2ScannerService
   public synchronized Path scan(ScannerDevice scanner, ScanOptions options,
       Path output) throws Exception
   {
-
     if (scanner == null)
     {
-
       throw new IllegalArgumentException("Kein Scanner angegeben.");
     }
 
     if (options == null)
     {
-
       throw new IllegalArgumentException("Keine Scan-Optionen angegeben.");
     }
-
     if (output == null)
     {
-
       throw new IllegalArgumentException("Keine Ausgabedatei angegeben.");
     }
 
     Path absoluteOutput = output.toAbsolutePath();
-
     Path parent = absoluteOutput.getParent();
-
     if (parent != null)
     {
-
       Files.createDirectories(parent);
     }
 
@@ -384,77 +306,35 @@ public class Naps2ScannerService
      * Scan-Request aufbauen.
      */
     BridgeScanRequest request = new BridgeScanRequest();
-
     request.command = "scan";
-
     request.device = scanner.getId();
-
     request.dpi = options.getDpi();
-
     request.source = bridgeSource(options.getSource());
-
     request.color = bridgeColor(options.getBitDepth());
-
     request.output = absoluteOutput.toString();
-
     String json = mapper.writeValueAsString(request);
 
     JsonNode response;
-
     try
     {
-
       response = send(json);
-
     }
     catch (Exception ex)
     {
-
       throw new IOException(
           "Scanner konnte nicht gescannt werden.\n\n" + ex.getMessage(), ex);
     }
 
     JsonNode data = response.path("Data");
-
     String file = data.path("file").asText(absoluteOutput.toString());
-
     Path result = Path.of(file);
-
     if (!Files.exists(result))
     {
-
       throw new IOException("Die Scanner-Bridge meldete einen "
           + "erfolgreichen Scan, aber die PDF-Datei " + "existiert nicht:\n"
           + result);
     }
-
     return result;
-  }
-
-  /**
-   * Bricht einen laufenden Scan ab.
-   *
-   * Die Bridge bleibt dabei bewusst am Leben.
-   */
-  public synchronized void cancel()
-  {
-
-    /*
-     * Wichtig:
-     *
-     * Wir beenden NICHT die Bridge.
-     *
-     * Dadurch kann sie für den nächsten Scan weiterverwendet werden.
-     */
-    if (runningProcess != null && runningProcess.isAlive())
-    {
-
-      /*
-       * Aktuell kann die Bridge selbst den Scan abbrechen. Falls später ein
-       * expliziter cancel-Befehl implementiert wird, sollte dieser hier
-       * gesendet werden.
-       */
-    }
   }
 
   /**
@@ -573,12 +453,10 @@ public class Naps2ScannerService
    */
   private static class BridgeRequest
   {
-
     public String Command;
 
     BridgeRequest(String command)
     {
-
       this.Command = command;
     }
   }
@@ -586,9 +464,9 @@ public class Naps2ScannerService
   /**
    * Scan-Request.
    */
+  @SuppressWarnings("unused")
   private static class BridgeScanRequest
   {
-
     public String command;
 
     public String device;

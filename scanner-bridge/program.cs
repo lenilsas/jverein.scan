@@ -356,52 +356,6 @@ return null;
 
 }
 
-private static bool IsNetworkDevice(
-string? id)
-{
-if (string.IsNullOrEmpty(id))
-{
-return false;
-}
-
-return id.StartsWith(
-           "airscan:",
-           StringComparison.OrdinalIgnoreCase)
-       ||
-       id.StartsWith(
-           "escl:",
-           StringComparison.OrdinalIgnoreCase);
-
-
-}
-
-private static string? GetNetworkProtocol(
-string? id)
-{
-if (string.IsNullOrEmpty(id))
-{
-return null;
-}
-
-if (id.StartsWith(
-        "airscan:",
-        StringComparison.OrdinalIgnoreCase))
-{
-    return "airscan";
-}
-
-if (id.StartsWith(
-        "escl:",
-        StringComparison.OrdinalIgnoreCase))
-{
-    return "escl";
-}
-
-return null;
-
-
-}
-
 
     private static async Task<Response> Scan(
         ScanController controller,

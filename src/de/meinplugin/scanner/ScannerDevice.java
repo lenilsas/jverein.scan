@@ -4,7 +4,6 @@ import java.util.Objects;
 
 public class ScannerDevice
 {
-
   private final String id;
 
   private final String name;

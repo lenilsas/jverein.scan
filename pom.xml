@@ -46,13 +46,6 @@
     <!-- ========================================================= -->
 
     <dependencies>
-    
-		<dependency>
-		    <groupId>io.github.openjverein</groupId>
-		    <artifactId>jverein</artifactId>
-		    <version>${openjverein.version}</version>
-		    <scope>provided</scope>
-		</dependency>
         
         <!-- SWT wird zur Laufzeit von Jameica bereitgestellt -->
         <dependency>
@@ -77,7 +70,7 @@
 
     <build>
 
-        <finalName>jameica.scanner</finalName>
+        <finalName>jverein.scanner</finalName>
 
         <sourceDirectory>src</sourceDirectory>
 
@@ -275,6 +268,14 @@
 		    </activation>
 		
 		    <dependencies>
+				<!-- OpenJVerein -->
+		        <dependency>
+		            <groupId>io.github.openjverein</groupId>
+		            <artifactId>jverein</artifactId>
+		            <version>${openjverein.version}</version>
+		            <scope>provided</scope>
+		        </dependency>
+		        
 		        <dependency>
 		            <groupId>de.willuhn</groupId>
 		            <artifactId>jameica-lib</artifactId>

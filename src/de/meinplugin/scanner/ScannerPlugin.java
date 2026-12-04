@@ -56,7 +56,7 @@ public class ScannerPlugin extends AbstractPlugin
     // Button in BelegPart hinzufügen
     ExtensionRegistry.register((extendable) -> {
       BelegPart part = ((BelegPart) extendable);
-      part.addButton("Scannen", new ScannerAction(), "scanner.png");
+      // part.addButton("Scannen", new ScannerAction(), "scanner.png");
     }, "de.jost_net.JVerein.gui.parts.BelegPart");
   }
 

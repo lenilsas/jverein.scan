@@ -13,7 +13,7 @@
     <artifactId>jverein.scan</artifactId>
     <version>0.1.0</version>
     <name>jverein.scan</name>
-    <description>Scanner-Unterstützung für Jameica/JVerein</description>
+    <description>Scanner-Unterstützung für Jameica/OpenJVerein</description>
     <packaging>jar</packaging>
 
     <!-- ========================================================= -->
@@ -29,17 +29,16 @@
         <!-- .NET Scanner Bridge -->
         <scanner.runtime>linux-x64</scanner.runtime>
 
-        <!-- Jameica -->
-        <jameica.version>2.12.0</jameica.version>
-        <jameica.download.url>https://github.com/willuhn/jameica/archive/refs/tags</jameica.download.url>
-
-        <!-- Standardpfade -->
-        <jameica.dir>${project.basedir}/../openjverein-bootstrap/jameica</jameica.dir>
-
-        <!-- Bootstrap -->
-        <host.bootstrap.dir>${project.build.directory}/host-bootstrap</host.bootstrap.dir>
-        <jameica.extracted.dir>${host.bootstrap.dir}/jameica-${jameica.version}</jameica.extracted.dir>
-
+		<!-- Jameica -->
+		<jameica.version>2.12.0</jameica.version>
+		
+		<!-- OpenJVerein -->
+		<openjverein.version>5.0.0</openjverein.version>
+		<openjverein.branch>master</openjverein.branch>
+		
+		<!-- Bootstrap -->
+		<openjverein.bootstrap.dir>${project.build.directory}/openjverein-bootstrap</openjverein.bootstrap.dir>
+		<openjverein.dir>${openjverein.bootstrap.dir}/jverein-${openjverein.branch}</openjverein.dir>
     </properties>
 
     <!-- ========================================================= -->
@@ -47,7 +46,14 @@
     <!-- ========================================================= -->
 
     <dependencies>
-
+    
+		<dependency>
+		    <groupId>io.github.openjverein</groupId>
+		    <artifactId>jverein</artifactId>
+		    <version>${openjverein.version}</version>
+		    <scope>provided</scope>
+		</dependency>
+        
         <!-- Von Jameica bereitgestellte Bibliotheken -->
         <dependency>
             <groupId>de.willuhn</groupId>
@@ -279,169 +285,92 @@
         </plugins>
     </build>
 
-    <!-- ========================================================= -->
-    <!-- Profile: Jameica Bootstrap                               -->
-    <!-- ========================================================= -->
 
-    <profiles>
-
-        <profile>
-            <id>bootstrap-host-artifacts</id>
-
-            <activation>
-                <property>
-                    <name>bootstrap.host.artifacts</name>
-                    <value>true</value>
-                </property>
-            </activation>
-
-            <build>
-                <plugins>
-
-                    <!-- ========================================= -->
-                    <!-- Jameica herunterladen                    -->
-                    <!-- ========================================= -->
-
-                    <plugin>
-                        <groupId>com.googlecode.maven-download-plugin</groupId>
-                        <artifactId>download-maven-plugin</artifactId>
-                        <version>1.13.0</version>
-
-                        <executions>
-                            <execution>
-                                <id>download-jameica</id>
-                                <phase>initialize</phase>
-                                <goals>
-                                    <goal>wget</goal>
-                                </goals>
-                                <configuration>
-                                    <url>${jameica.download.url}/${jameica.version}.zip</url>
-                                    <outputDirectory>${host.bootstrap.dir}</outputDirectory>
-                                    <outputFileName>jameica-${jameica.version}.zip</outputFileName>
-                                    <overwrite>false</overwrite>
-                                    <unpack>true</unpack>
-                                    <unpackWhenChanged>true</unpackWhenChanged>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-
-                    <!-- ========================================= -->
-                    <!-- Jameica vorbereiten und bauen             -->
-                    <!-- ========================================= -->
-
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-antrun-plugin</artifactId>
-                        <version>3.2.0</version>
-
-                        <executions>
-
-                            <execution>
-                                <id>prepare-jameica-working-copy</id>
-                                <phase>initialize</phase>
-                                <goals>
-                                    <goal>run</goal>
-                                </goals>
-                                <configuration>
-                                    <target>
-                                        <delete dir="${jameica.dir}" quiet="true"/>
-                                        <mkdir dir="${jameica.dir}"/>
-
-                                        <copy todir="${jameica.dir}" overwrite="true">
-                                            <fileset dir="${jameica.extracted.dir}"/>
-                                        </copy>
-                                    </target>
-                                </configuration>
-                            </execution>
-
-                            <execution>
-                                <id>build-jameica</id>
-                                <phase>initialize</phase>
-                                <goals>
-                                    <goal>run</goal>
-                                </goals>
-                                <configuration>
-                                    <target>
-                                        <ant
-                                            dir="${jameica.dir}"
-                                            antfile="build/build.xml"
-                                            inheritall="false">
-                                            <target name="nightly"/>
-                                        </ant>
-                                    </target>
-                                </configuration>
-                            </execution>
-
-                        </executions>
-                    </plugin>
-
-                    <!-- ========================================= -->
-                    <!-- Jameica-Artefakte installieren            -->
-                    <!-- ========================================= -->
-
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-install-plugin</artifactId>
-                        <version>3.2.0</version>
-
-                        <executions>
-
-                            <execution>
-                                <id>install-jameica-lib</id>
-                                <phase>generate-sources</phase>
-                                <goals>
-                                    <goal>install-file</goal>
-                                </goals>
-                                <configuration>
-                                    <file>${jameica.dir}/releases/jameica-lib.jar</file>
-                                    <groupId>de.willuhn</groupId>
-                                    <artifactId>jameica-lib</artifactId>
-                                    <version>${jameica.version}</version>
-                                    <packaging>jar</packaging>
-                                    <generatePom>true</generatePom>
-                                </configuration>
-                            </execution>
-
-                            <execution>
-                                <id>install-de-willuhn-util</id>
-                                <phase>generate-sources</phase>
-                                <goals>
-                                    <goal>install-file</goal>
-                                </goals>
-                                <configuration>
-                                    <file>${jameica.dir}/lib/de_willuhn_util/de_willuhn_util.jar</file>
-                                    <groupId>de.willuhn</groupId>
-                                    <artifactId>de-willuhn-util</artifactId>
-                                    <version>${jameica.version}</version>
-                                    <packaging>jar</packaging>
-                                    <generatePom>true</generatePom>
-                                </configuration>
-                            </execution>
-                            
-                            <execution>
-                                <id>install-de-willuhn-datasource</id>
-                                <phase>generate-sources</phase>
-                                <goals>
-                                    <goal>install-file</goal>
-                                </goals>
-                                <configuration>
-                                    <file>${jameica.dir}/lib/de_willuhn_datasource/de_willuhn_datasource.jar</file>
-                                    <groupId>de.willuhn</groupId>
-                                    <artifactId>de-willuhn-datasource</artifactId>
-                                    <version>${jameica.version}</version>
-                                    <packaging>jar</packaging>
-                                    <generatePom>true</generatePom>
-                                </configuration>
-                            </execution>
-
-                        </executions>
-                    </plugin>
-
-                </plugins>
-            </build>
-        </profile>
-
+	<profiles>
+	    <!-- ===================================================== -->
+	    <!-- OpenJVerein herunterladen und bauen                   -->
+	    <!-- ===================================================== -->
+		<profile>
+		    <id>bootstrap-openjverein</id>
+		
+		    <build>
+		        <plugins>
+		
+		            <!-- OpenJVerein herunterladen -->
+		            <plugin>
+		                <groupId>com.googlecode.maven-download-plugin</groupId>
+		                <artifactId>download-maven-plugin</artifactId>
+		                <version>1.13.0</version>
+		
+		                <executions>
+		                    <execution>
+		                        <id>download-openjverein</id>
+		                        <phase>initialize</phase>
+		                        <goals>
+		                            <goal>wget</goal>
+		                        </goals>
+		                        <configuration>
+		                            <url>https://github.com/openjverein/jverein/archive/refs/heads/${openjverein.branch}.zip</url>
+		                            <outputDirectory>${openjverein.bootstrap.dir}</outputDirectory>
+		                            <outputFileName>openjverein-${openjverein.branch}.zip</outputFileName>
+		                            <overwrite>true</overwrite>
+		                            <unpack>true</unpack>
+		                            <unpackWhenChanged>true</unpackWhenChanged>
+		                        </configuration>
+		                    </execution>
+		                </executions>
+		            </plugin>
+		
+		            <!-- OpenJVerein Bootstrap und Build -->
+		            <plugin>
+		                <groupId>org.codehaus.mojo</groupId>
+		                <artifactId>exec-maven-plugin</artifactId>
+		                <version>3.5.0</version>
+		
+		                <executions>
+		
+		                    <!-- Jameica und Hibiscus bauen -->
+		                    <execution>
+		                        <id>bootstrap-openjverein-host</id>
+		                        <phase>generate-sources</phase>
+		                        <goals>
+		                            <goal>exec</goal>
+		                        </goals>
+		                        <configuration>
+		                            <executable>mvn</executable>
+		                            <workingDirectory>${openjverein.dir}</workingDirectory>
+		                            <arguments>
+		                                <argument>-B</argument>
+		                                <argument>-Dbootstrap.host.artifacts=true</argument>
+		                                <argument>-Pbootstrap-host-artifacts</argument>
+		                                <argument>generate-sources</argument>
+		                            </arguments>
+		                        </configuration>
+		                    </execution>
+		
+		                    <!-- OpenJVerein bauen und lokal installieren -->
+		                    <execution>
+		                        <id>build-install-openjverein</id>
+		                        <phase>process-sources</phase>
+		                        <goals>
+		                            <goal>exec</goal>
+		                        </goals>
+		                        <configuration>
+		                            <executable>mvn</executable>
+		                            <workingDirectory>${openjverein.dir}</workingDirectory>
+		                            <arguments>
+		                                <argument>-B</argument>
+		                                <argument>-DskipTests</argument>
+		                                <argument>install</argument>
+		                            </arguments>
+		                        </configuration>
+		                    </execution>
+		
+		                </executions>
+		            </plugin>
+		
+		        </plugins>
+		    </build>
+		</profile>
     </profiles>
-
 </project>

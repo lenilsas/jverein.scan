@@ -5,6 +5,8 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
+import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,21 +22,14 @@ public class Naps2ScannerService
 
   private final ObjectMapper mapper = new ObjectMapper();
 
-  /*
-   * Die Bridge bleibt während der gesamten Lebensdauer dieses Service-Objekts
-   * laufen.
-   */
+  // Die Bridge bleibt während der gesamten Lebensdauer dieses Service-Objekts
+  // laufen.
   private Process runningProcess;
 
   private BufferedWriter bridgeWriter;
 
   private BufferedReader bridgeReader;
 
-  /*
-   * Gecachte Scannerliste.
-   *
-   * null = bisher noch nicht ermittelt.
-   */
   private List<ScannerDevice> cachedScanners;
 
   /**
@@ -55,69 +50,47 @@ public class Naps2ScannerService
     return "linux-x64";
   }
 
-  /**
-   * Ermittelt den Pfad zur Scanner-Bridge.
-   */
   private Path findBridge() throws IOException
   {
-
-    String os = System.getProperty("os.name").toLowerCase();
-
-    String runtime = getRuntime();
-
-    String executable = os.contains("win") ? "scanner-bridge.exe"
-        : "scanner-bridge";
-
-    /*
-     * Speicherort des geladenen Plugin-JARs.
-     *
-     * Normal:
-     *
-     * plugins/jameica.scanner/ jameica.scanner.jar
-     * scanner/linux-x64/scanner-bridge
-     */
     try
     {
-      Path jar = Path.of(Naps2ScannerService.class.getProtectionDomain()
-          .getCodeSource().getLocation().toURI());
+      String executable = System.getProperty("os.name").toLowerCase()
+          .contains("win") ? "scanner-bridge.exe" : "scanner-bridge";
 
-      Path pluginDirectory = Files.isRegularFile(jar) ? jar.getParent() : jar;
+      String resource = "scanner/" + getRuntime() + "/" + executable;
 
-      Path bridge = pluginDirectory.resolve("scanner").resolve(runtime)
-          .resolve(executable);
+      URL url = ScannerPlugin.class.getClassLoader().getResource(resource);
 
-      if (Files.isRegularFile(bridge) && Files.isExecutable(bridge))
+      if (url == null)
       {
-        return bridge;
+        // Im Target Ordner suchen beim Start aus Eclipse
+        url = ScannerPlugin.class.getClassLoader()
+            .getResource("target/plugin/" + resource);
       }
 
-      /*
-       * Entwicklungsumgebung:
-       *
-       * target/classes -> ../plugin/scanner/...
-       */
-      Path developmentBridge = pluginDirectory.resolve("..").resolve("plugin")
-          .resolve("scanner").resolve(runtime).resolve(executable).normalize();
-
-      if (Files.isRegularFile(developmentBridge)
-          && Files.isExecutable(developmentBridge))
+      if (url == null)
       {
-        return developmentBridge;
+        throw new IOException("Scanner-Bridge nicht gefunden:\n" + resource);
       }
 
-      throw new IOException("Scanner-Bridge wurde nicht gefunden:\n" + bridge
-          + "\n\n" + "Entwicklungs-Pfad geprüft:\n" + developmentBridge + "\n\n"
-          + "Erwartete Runtime: " + runtime);
+      if (!"file".equals(url.getProtocol()))
+      {
+        throw new IOException(
+            "Scanner-Bridge liegt nicht als Datei vor:\n" + url);
+      }
 
+      Path path = Path.of(url.toURI());
+
+      if (!Files.isExecutable(path))
+      {
+        throw new IOException("Scanner-Bridge ist nicht ausführbar:\n" + path);
+      }
+
+      return path;
     }
-    catch (IOException e)
+    catch (URISyntaxException e)
     {
-      throw e;
-    }
-    catch (Exception e)
-    {
-      throw new IOException(
-          "Pfad zur Scanner-Bridge konnte nicht " + "ermittelt werden.", e);
+      throw new IOException("Fehler beim finden der Scanner-Bridge", e);
     }
   }
 
@@ -136,9 +109,8 @@ public class Naps2ScannerService
     Path bridge = findBridge();
     ProcessBuilder pb = new ProcessBuilder(bridge.toAbsolutePath().toString());
 
-    /*
-     * stdout = ausschließlich JSON stderr = Fehlermeldungen/Debug
-     */
+    // stdout = ausschließlich JSON
+    // stderr = Fehlermeldungen/Debug
     pb.redirectErrorStream(false);
 
     Process process = pb.start();
@@ -153,35 +125,26 @@ public class Naps2ScannerService
   }
 
   /**
-   * Sendet eine Anfrage an die bereits laufende Bridge.
-   *
-   * Die Bridge wird bei Bedarf einmalig gestartet.
+   * Sendet eine Anfrage an die Bridge. Die Bridge wird bei Bedarf einmalig
+   * gestartet.
+   * 
+   * @throws IOException
    */
-  private synchronized JsonNode send(String json) throws Exception
+  private synchronized JsonNode send(String json) throws IOException
   {
-
-    /*
-     * Bridge nur starten, wenn sie noch nicht läuft.
-     */
+    // Bridge nur starten, wenn sie noch nicht läuft.
     startBridge();
 
-    /*
-     * Anfrage senden.
-     */
+    // Anfrage senden.
     bridgeWriter.write(json);
     bridgeWriter.newLine();
     bridgeWriter.flush();
 
-    /*
-     * Genau eine JSON-Antwort lesen.
-     */
+    // Genau eine JSON-Antwort lesen.
     String response = bridgeReader.readLine();
 
     if (response == null)
     {
-      /*
-       * Bridge ist unerwartet beendet worden.
-       */
       cleanupBridge();
       throw new IOException(
           "Scanner-Bridge wurde beendet " + "und hat keine Antwort geliefert.");
@@ -204,20 +167,28 @@ public class Naps2ScannerService
    * Die Erkennung wird nur einmal durchgeführt.
    *
    * Bei weiteren Aufrufen wird die gecachte Liste zurückgegeben.
+   * 
+   * @throws IOException
    */
-  public synchronized List<ScannerDevice> getScanners() throws Exception
+  public synchronized List<ScannerDevice> getScanners() throws IOException
   {
-    /*
-     * Bereits erkannt?
-     */
     if (cachedScanners != null)
     {
       return new ArrayList<>(cachedScanners);
     }
+    return discoverScanners();
+  }
 
-    /*
-     * Scanner erstmalig erkennen.
-     */
+  /**
+   * Sucht erneut nach Scannern
+   * 
+   * @return
+   * @throws IOException
+   * @throws Exception
+   */
+  public synchronized List<ScannerDevice> discoverScanners() throws IOException
+  {
+    // Scanner erstmalig erkennen.
     String request = mapper
         .writeValueAsString(new BridgeRequest("listDevices"));
 
@@ -256,30 +227,18 @@ public class Naps2ScannerService
             supportsBlackAndWhite));
       }
     }
-    /*
-     * Ergebnis dauerhaft im Service speichern.
-     */
+
+    // Ergebnis dauerhaft im Service speichern.
     cachedScanners = new ArrayList<>(result);
 
     return new ArrayList<>(cachedScanners);
   }
 
   /**
-   * Erzwingt eine erneute Scanner-Erkennung.
-   *
-   * Die Bridge selbst bleibt dabei laufen.
-   */
-  public synchronized List<ScannerDevice> refreshScanners() throws Exception
-  {
-    cachedScanners = null;
-    return getScanners();
-  }
-
-  /**
    * Führt einen Scan über die laufende Bridge durch.
    */
   public synchronized Path scan(ScannerDevice scanner, ScanOptions options,
-      Path output) throws Exception
+      Path output) throws IOException
   {
     if (scanner == null)
     {
@@ -302,9 +261,7 @@ public class Naps2ScannerService
       Files.createDirectories(parent);
     }
 
-    /*
-     * Scan-Request aufbauen.
-     */
+    // Scan-Request aufbauen.
     BridgeScanRequest request = new BridgeScanRequest();
     request.command = "scan";
     request.device = scanner.getId();
@@ -319,10 +276,10 @@ public class Naps2ScannerService
     {
       response = send(json);
     }
-    catch (Exception ex)
+    catch (IOException ex)
     {
       throw new IOException(
-          "Scanner konnte nicht gescannt werden.\n\n" + ex.getMessage(), ex);
+          "Scanner konnte nicht gescannt werden.\n" + ex.getMessage(), ex);
     }
 
     JsonNode data = response.path("Data");
@@ -331,7 +288,7 @@ public class Naps2ScannerService
     if (!Files.exists(result))
     {
       throw new IOException("Die Scanner-Bridge meldete einen "
-          + "erfolgreichen Scan, aber die PDF-Datei " + "existiert nicht:\n"
+          + "erfolgreichen Scan, aber die PDF-Datei existiert nicht:\n"
           + result);
     }
     return result;
@@ -345,7 +302,6 @@ public class Naps2ScannerService
    */
   public synchronized void shutdown()
   {
-
     cleanupBridge();
   }
 
@@ -357,48 +313,40 @@ public class Naps2ScannerService
 
     if (bridgeWriter != null)
     {
-
       try
       {
         bridgeWriter.close();
       }
-      catch (Exception ignored)
+      catch (IOException ignored)
       {
       }
-
       bridgeWriter = null;
     }
 
     if (bridgeReader != null)
     {
-
       try
       {
         bridgeReader.close();
       }
-      catch (Exception ignored)
+      catch (IOException ignored)
       {
       }
-
       bridgeReader = null;
     }
 
     if (runningProcess != null)
     {
-
       try
       {
-
         if (runningProcess.isAlive())
         {
           runningProcess.destroy();
         }
-
       }
       catch (Exception ignored)
       {
       }
-
       runningProcess = null;
     }
   }
@@ -408,16 +356,12 @@ public class Naps2ScannerService
    */
   private String bridgeSource(ScanOptions.Source source)
   {
-
     switch (source)
     {
-
       case GLASS:
         return "flatbed";
-
       case DUPLEX:
         return "duplex";
-
       case FEEDER:
       default:
         return "adf";
@@ -429,19 +373,13 @@ public class Naps2ScannerService
    */
   private String bridgeColor(ScanOptions.BitDepth depth)
   {
-
     switch (depth)
     {
-
       case GRAY:
         return "gray";
-
       case BW:
-        /*
-         * Die Bridge unterstützt aktuell bewusst kein echtes BW.
-         */
-        return "color";
-
+        // Die Bridge unterstützt aktuell bewusst kein echtes BW.
+        return "gray";
       case COLOR:
       default:
         return "color";
@@ -453,6 +391,7 @@ public class Naps2ScannerService
    */
   private static class BridgeRequest
   {
+    @SuppressWarnings("unused")
     public String Command;
 
     BridgeRequest(String command)

@@ -2,15 +2,18 @@ package de.meinplugin.scanner;
 
 public class ScanOptions
 {
-
   public enum Source
   {
-    GLASS, FEEDER, DUPLEX
+    GLASS,
+    FEEDER,
+    DUPLEX
   }
 
   public enum BitDepth
   {
-    COLOR, GRAY, BW
+    COLOR,
+    GRAY,
+    BW
   }
 
   private int dpi = 300;

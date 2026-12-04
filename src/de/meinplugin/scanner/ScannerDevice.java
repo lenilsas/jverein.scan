@@ -27,7 +27,6 @@ public class ScannerDevice
       boolean supportsColor, boolean supportsGrayscale,
       boolean supportsBlackAndWhite)
   {
-
     this.id = id;
     this.name = name;
     this.driver = driver;

@@ -54,28 +54,6 @@
 		    <scope>provided</scope>
 		</dependency>
         
-        <!-- Von Jameica bereitgestellte Bibliotheken -->
-        <dependency>
-            <groupId>de.willuhn</groupId>
-            <artifactId>jameica-lib</artifactId>
-            <version>${jameica.version}</version>
-            <scope>provided</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>de.willuhn</groupId>
-            <artifactId>de-willuhn-util</artifactId>
-            <version>${jameica.version}</version>
-            <scope>provided</scope>
-        </dependency>
-
-		<dependency>
-		    <groupId>de.willuhn</groupId>
-		    <artifactId>de-willuhn-ds</artifactId>
-		    <version>${jameica.version}</version>
-		    <scope>provided</scope>
-		</dependency>
-		
         <!-- SWT wird zur Laufzeit von Jameica bereitgestellt -->
         <dependency>
             <groupId>org.eclipse.platform</groupId>
@@ -287,9 +265,42 @@
 
 
 	<profiles>
+		<profile>
+		    <id>jameica-dependencies</id>
+		
+		    <activation>
+		        <property>
+		            <name>!bootstrap.only</name>
+		        </property>
+		    </activation>
+		
+		    <dependencies>
+		        <dependency>
+		            <groupId>de.willuhn</groupId>
+		            <artifactId>jameica-lib</artifactId>
+		            <version>${jameica.version}</version>
+		            <scope>provided</scope>
+		        </dependency>
+		
+		        <dependency>
+		            <groupId>de.willuhn</groupId>
+		            <artifactId>de-willuhn-util</artifactId>
+		            <version>${jameica.version}</version>
+		            <scope>provided</scope>
+		        </dependency>
+		
+		        <dependency>
+		            <groupId>de.willuhn</groupId>
+		            <artifactId>de-willuhn-ds</artifactId>
+		            <version>${jameica.version}</version>
+		            <scope>provided</scope>
+		        </dependency>
+		    </dependencies>
+		</profile>
 	    <!-- ===================================================== -->
 	    <!-- OpenJVerein herunterladen und bauen                   -->
 	    <!-- ===================================================== -->
+		
 		<profile>
 		    <id>bootstrap-openjverein</id>
 		
@@ -301,7 +312,6 @@
 		                <groupId>com.googlecode.maven-download-plugin</groupId>
 		                <artifactId>download-maven-plugin</artifactId>
 		                <version>1.13.0</version>
-		
 		                <executions>
 		                    <execution>
 		                        <id>download-openjverein</id>
@@ -321,17 +331,15 @@
 		                </executions>
 		            </plugin>
 		
-		            <!-- OpenJVerein Bootstrap und Build -->
+		            <!-- Jameica und OpenJVerein bauen -->
 		            <plugin>
 		                <groupId>org.codehaus.mojo</groupId>
 		                <artifactId>exec-maven-plugin</artifactId>
 		                <version>3.5.0</version>
-		
 		                <executions>
 		
-		                    <!-- Jameica und Hibiscus bauen -->
 		                    <execution>
-		                        <id>bootstrap-openjverein-host</id>
+		                        <id>bootstrap-openjverein</id>
 		                        <phase>generate-sources</phase>
 		                        <goals>
 		                            <goal>exec</goal>
@@ -348,9 +356,8 @@
 		                        </configuration>
 		                    </execution>
 		
-		                    <!-- OpenJVerein bauen und lokal installieren -->
 		                    <execution>
-		                        <id>build-install-openjverein</id>
+		                        <id>install-openjverein</id>
 		                        <phase>process-sources</phase>
 		                        <goals>
 		                            <goal>exec</goal>
@@ -372,5 +379,6 @@
 		        </plugins>
 		    </build>
 		</profile>
+
     </profiles>
 </project>

@@ -1,0 +1,70 @@
+
+name: Build jverein.scan
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Plugin
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Show build environment
+        run: |
+          java -version
+          mvn -version
+          dotnet --version
+
+      - name: Build with Maven
+        run: |
+          mvn -B clean package \
+            -Pbootstrap-host-artifacts \
+            -Dbootstrap.host.artifacts=true
+
+      - name: List build artifacts
+        run: |
+          find target/releases -type f -name "*.zip" -print
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jverein.scan
+          path: target/releases/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/releases/*.zip
+          generate_release_notes: true

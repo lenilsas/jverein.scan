@@ -13,12 +13,7 @@
         <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
         <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
         
-        <!-- Unbenutzten Code entfernen -->
-<!--        <TrimMode>partial</TrimMode>-->
-        
         <EnableComHosting>true</EnableComHosting>
-		<ComHostingEnabled>true</ComHostingEnabled>
-		<PublishTrimmed>false</PublishTrimmed>
 		<PublishAot>false</PublishAot>
 
         <!-- Keine Debug-Dateien -->

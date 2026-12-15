@@ -33,7 +33,7 @@ jobs:
 
       # Plugin bauen und Release-ZIP erzeugen
       - name: Build Plugin
-        run: mvn -B clean package
+        run: mvn -B clean package -Prelease
 
       # Release-ZIP bereitstellen
       - name: Upload Release ZIP

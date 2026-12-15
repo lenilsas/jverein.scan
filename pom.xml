@@ -131,53 +131,77 @@
 			    <version>3.5.0</version>
 			
 			    <executions>
+
+			    <execution>
+				    <id>restore-scanner-bridge</id>
+				    <phase>prepare-package</phase>
+				    <goals>
+				        <goal>exec</goal>
+				    </goals>
+				    <configuration>
+				        <executable>dotnet</executable>
+				        <workingDirectory>${project.basedir}/scanner-bridge</workingDirectory>
+				        <arguments>
+				            <argument>restore</argument>
+				            <argument>scanner-bridge.csproj</argument>
+				            <argument>--force</argument>
+				        </arguments>
+				    </configuration>
+				</execution>
 			
-			        <!-- .NET Abhängigkeiten für Zielplattform laden -->
-			        <execution>
-			            <id>restore-scanner-bridge</id>
-			            <phase>prepare-package</phase>
-			            <goals>
-			                <goal>exec</goal>
-			            </goals>
-			            <configuration>
-			                <executable>dotnet</executable>
-			                <workingDirectory>${project.basedir}/scanner-bridge</workingDirectory>
-			                <arguments>
-			                    <argument>restore</argument>
-			                    <argument>scanner-bridge.csproj</argument>
-			                    <argument>--runtime</argument>
-			                    <argument>${scanner.runtime}</argument>
-			                </arguments>
-			            </configuration>
-			        </execution>
+			    <!-- Linux Publish -->
+			    <execution>
+			        <id>publish-linux</id>
+			        <phase>prepare-package</phase>
+			        <goals>
+			            <goal>exec</goal>
+			        </goals>
+			        <configuration>
+			            <executable>dotnet</executable>
+			            <workingDirectory>${project.basedir}/scanner-bridge</workingDirectory>
+			            <arguments>
+			                <argument>publish</argument>
+			                <argument>scanner-bridge.csproj</argument>
+			                <argument>-c</argument>
+			                <argument>Release</argument>
+			                <argument>-r</argument>
+			                <argument>linux-x64</argument>
+			                <argument>--self-contained</argument>
+			                <argument>true</argument>
+			                <argument>--no-restore</argument>
+			                <argument>--output</argument>
+			                <argument>${project.build.directory}/plugin/scanner/linux-x64</argument>
+			            </arguments>
+			        </configuration>
+			    </execution>
 			
-			        <!-- Scanner-Bridge kompilieren -->
-			        <execution>
-			            <id>build-scanner-bridge</id>
-			            <phase>prepare-package</phase>
-			            <goals>
-			                <goal>exec</goal>
-			            </goals>
-			            <configuration>
-			                <executable>dotnet</executable>
-			                <workingDirectory>${project.basedir}/scanner-bridge</workingDirectory>
-			                <arguments>
-			                    <argument>publish</argument>
-			                    <argument>scanner-bridge.csproj</argument>
-			                    <argument>--configuration</argument>
-			                    <argument>Release</argument>
-			                    <argument>--runtime</argument>
-			                    <argument>${scanner.runtime}</argument>
-			                    <argument>--self-contained</argument>
-			                    <argument>true</argument>
-			                    <argument>--no-restore</argument>
-			                    <argument>--output</argument>
-			                    <argument>${project.build.directory}/plugin/scanner/${scanner.runtime}</argument>
-			                </arguments>
-			            </configuration>
-			        </execution>
+			    <!-- Windows Publish -->
+			    <execution>
+			        <id>publish-windows</id>
+			        <phase>prepare-package</phase>
+			        <goals>
+			            <goal>exec</goal>
+			        </goals>
+			        <configuration>
+			            <executable>dotnet</executable>
+			            <workingDirectory>${project.basedir}/scanner-bridge</workingDirectory>
+			            <arguments>
+			                <argument>publish</argument>
+			                <argument>scanner-bridge.csproj</argument>
+			                <argument>-c</argument>
+			                <argument>Release</argument>
+			                <argument>-r</argument>
+			                <argument>win-x64</argument>
+			                <argument>--self-contained</argument>
+			                <argument>true</argument>
+			                <argument>--no-restore</argument>
+			                <argument>--output</argument>
+			                <argument>${project.build.directory}/plugin/scanner/win-x64</argument>
+			            </arguments>
+			        </configuration>
+			    </execution>
 			
-			    </executions>
+			</executions>
 			</plugin>
 
 

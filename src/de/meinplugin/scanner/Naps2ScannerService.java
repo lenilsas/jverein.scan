@@ -81,7 +81,7 @@ public class Naps2ScannerService
 
       Path path = Path.of(url.toURI());
 
-      if (!Files.isExecutable(path))
+      if (!Files.isExecutable(path) && !path.toFile().setExecutable(true))
       {
         throw new IOException("Scanner-Bridge ist nicht ausführbar:\n" + path);
       }

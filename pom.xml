@@ -148,39 +148,10 @@
                                 <argument>${scanner.runtime}</argument>
                                 <argument>--self-contained</argument>
                                 <argument>true</argument>
+                                <argument>--no-restore</argument>
                                 <argument>--output</argument>
                                 <argument>${project.build.directory}/plugin/scanner/${scanner.runtime}</argument>
                             </arguments>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-
-            <!-- ================================================= -->
-            <!-- Plugin.xml kopieren                               -->
-            <!-- ================================================= -->
-
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-resources-plugin</artifactId>
-                <version>3.3.1</version>
-                <executions>
-                    <execution>
-                        <id>copy-plugin-files</id>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>copy-resources</goal>
-                        </goals>
-                        <configuration>
-                            <outputDirectory>${project.build.directory}/plugin</outputDirectory>
-                            <resources>
-                                <resource>
-                                    <directory>${project.basedir}</directory>
-                                    <includes>
-                                        <include>plugin.xml</include>
-                                    </includes>
-                                </resource>
-                            </resources>
                         </configuration>
                     </execution>
                 </executions>
@@ -208,6 +179,61 @@
                     </execution>
                 </executions>
             </plugin>
+
+			<!-- ================================================= -->
+			<!-- Plugin-Dateien kopieren                           -->
+			<!-- ================================================= -->
+			
+			<plugin>
+			    <groupId>org.apache.maven.plugins</groupId>
+			    <artifactId>maven-resources-plugin</artifactId>
+			    <version>3.3.1</version>
+			
+			    <executions>
+			
+			        <!-- plugin.xml kopieren -->
+			        <execution>
+			            <id>copy-plugin-files</id>
+			            <phase>package</phase>
+			            <goals>
+			                <goal>copy-resources</goal>
+			            </goals>
+			            <configuration>
+			                <outputDirectory>${project.build.directory}/plugin</outputDirectory>
+			                <resources>
+			                    <resource>
+			                        <directory>${project.basedir}</directory>
+			                        <includes>
+			                            <include>plugin.xml</include>
+			                        </includes>
+			                    </resource>
+			                </resources>
+			            </configuration>
+			        </execution>
+			
+			        <!-- Java-Plugin kopieren -->
+			        <execution>
+			            <id>copy-java-plugin</id>
+			            <phase>package</phase>
+			            <goals>
+			                <goal>copy-resources</goal>
+			            </goals>
+			            <configuration>
+			                <outputDirectory>${project.build.directory}/plugin</outputDirectory>
+			                <resources>
+			                    <resource>
+			                        <directory>${project.build.directory}</directory>
+			                        <includes>
+			                            <include>${project.build.finalName}.jar</include>
+			                        </includes>
+			                        <filtering>false</filtering>
+			                    </resource>
+			                </resources>
+			            </configuration>
+			        </execution>
+			
+			    </executions>
+			</plugin>
 
 			<!-- ================================================= -->
 			<!-- Release ZIP                                       -->
@@ -239,20 +265,19 @@
 			                        </formats>
 			                        <includeBaseDirectory>false</includeBaseDirectory>
 			
-			                        <fileSets>
-			                            <fileSet>
-			                                <directory>${project.build.directory}/plugin</directory>
-			                                <outputDirectory>jverein.scan</outputDirectory>
-			                                <filtered>false</filtered>
-			                            </fileSet>
-			                        </fileSets>
+									<fileSets>
+									    <fileSet>
+									        <directory>${project.build.directory}/plugin</directory>
+									        <outputDirectory>jverein.scan</outputDirectory>
+									    </fileSet>
+									</fileSets>
+
 			                    </inlineDescriptor>
 			                </inlineDescriptors>
 			            </configuration>
 			        </execution>
 			    </executions>
 			</plugin>
-
         </plugins>
     </build>
 

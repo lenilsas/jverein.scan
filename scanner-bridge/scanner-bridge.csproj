@@ -5,6 +5,25 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <InvariantGlobalization>true</InvariantGlobalization>
+        
+        <!-- Eine einzige ausführbare Datei -->
+        <PublishSingleFile>true</PublishSingleFile>
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+        <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+        
+        <!-- Unbenutzten Code entfernen -->
+        <PublishTrimmed>true</PublishTrimmed>
+        <TrimMode>partial</TrimMode>
+
+        <!-- Keine Debug-Dateien -->
+        <DebugType>none</DebugType>
+        <DebugSymbols>false</DebugSymbols>
+
+        <!-- Nur englische Sprachressourcen -->
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+        <!-- Release -->
+        <Optimize>true</Optimize>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="NAPS2.Sdk" Version="1.3.0" />

@@ -9,6 +9,7 @@ import java.util.Date;
 
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
+import de.willuhn.jameica.messaging.QueryMessage;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
 import de.willuhn.jameica.system.Settings;
@@ -147,8 +148,9 @@ public class ScannerAction implements Action
           monitor.setStatus(ProgressMonitor.STATUS_DONE);
           monitor.setPercentComplete(100);
 
-          // TODO: DocumentImportMessage senden.
-
+          Application.getMessagingFactory()
+              .getMessagingQueue("jverein.beleg.add")
+              .queueMessage(new QueryMessage(result));
         }
         catch (IOException e)
         {

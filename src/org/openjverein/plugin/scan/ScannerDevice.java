@@ -1,4 +1,4 @@
-package de.meinplugin.scanner;
+package org.openjverein.plugin.scan;
 
 import java.util.Objects;
 

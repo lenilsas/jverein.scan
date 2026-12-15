@@ -1,0 +1,44 @@
+name: Build jverein.scan
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # OpenJVerein, Jameica und Hibiscus bauen
+      # und Jameica-Abhängigkeiten lokal installieren.
+      - name: Bootstrap OpenJVerein
+        run: |
+          mvn -B -Pbootstrap-openjverein \
+            -Dbootstrap.only=true \
+            process-sources
+
+      # Plugin bauen und Release-ZIP erzeugen
+      - name: Build Plugin
+        run: mvn -B clean package -Prelease
+
+      # Release-ZIP bereitstellen
+      - name: Upload Release ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: jverein-scanner
+          path: target/releases/*.zip
+          if-no-files-found: error

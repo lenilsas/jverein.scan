@@ -9,7 +9,7 @@
     <!-- Projekt                                                  -->
     <!-- ========================================================= -->
 
-    <groupId>de.jverein</groupId>
+    <groupId>org.openjverein</groupId>
     <artifactId>jverein.scan</artifactId>
     <version>0.1.0</version>
     <name>jverein.scan</name>
@@ -70,7 +70,7 @@
 
     <build>
 
-        <finalName>jverein.scanner</finalName>
+        <finalName>jverein.scann</finalName>
 
         <sourceDirectory>src</sourceDirectory>
 

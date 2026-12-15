@@ -2,23 +2,23 @@
 
 <plugin xmlns="http://www.willuhn.de/schema/jameica-plugin" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://www.willuhn.de/schema/jameica-plugin https://www.willuhn.de/schema/jameica-plugin-1.5.xsd"
-	name="jameica.scanner" version="0.1.0" class="de.meinplugin.scanner.ScannerPlugin">
+	name="jverein.scan" version="0.1.0" class="org.openjverein.plugin.scan.ScannerPlugin">
 
-	<description>Open-Source Scanner-Integration für Jameica über NAPS2</description>
-	<homepage>https://github.com/deinname/jameica.scanner</homepage>
+	<description>Open-Source Scanner-Integration für OpenJVerein über NAPS2</description>
+	<homepage>https://github.com/openjverein/jverein.scan</homepage>
 	<license>GPL-2.0-or-later</license>
 
 	<requires jameica="2.12.0+" />
 
 	<menu>
 		<item id="scanner.menu" name="Scan">
-			<item id="scanner.menu.scan" name="Einstellungen" action="de.meinplugin.scanner.ScannerConfigAction" />
+			<item id="scanner.menu.scan" name="Einstellungen" action="org.openjverein.plugin.scan.ScannerConfigAction" />
 		</item>
 
 	</menu>
 
 	<classfinder>
-		<include>jameica.scanner.jar</include>
+		<include>jverein.scan.jar</include>
 		<include>lib/*.jar</include>
 		<include>.*\.class</include>
 	</classfinder>

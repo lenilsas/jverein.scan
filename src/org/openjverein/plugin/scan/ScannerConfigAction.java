@@ -1,4 +1,4 @@
-package de.meinplugin.scanner;
+package org.openjverein.plugin.scan;
 
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;

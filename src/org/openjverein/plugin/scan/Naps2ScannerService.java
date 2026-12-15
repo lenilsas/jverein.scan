@@ -1,4 +1,4 @@
-package de.meinplugin.scanner;
+package org.openjverein.plugin.scan;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;

@@ -1,5 +1,5 @@
 
-package de.meinplugin.scanner;
+package org.openjverein.plugin.scan;
 
 import java.io.IOException;
 import java.util.ArrayList;

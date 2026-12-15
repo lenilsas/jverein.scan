@@ -121,41 +121,65 @@
                 </configuration>
             </plugin>
 
-            <!-- ================================================= -->
-            <!-- .NET Scanner Bridge                               -->
-            <!-- ================================================= -->
+			<!-- ================================================= -->
+			<!-- .NET Scanner Bridge                               -->
+			<!-- ================================================= -->
+			
+			<plugin>
+			    <groupId>org.codehaus.mojo</groupId>
+			    <artifactId>exec-maven-plugin</artifactId>
+			    <version>3.5.0</version>
+			
+			    <executions>
+			
+			        <!-- .NET Abhängigkeiten für Zielplattform laden -->
+			        <execution>
+			            <id>restore-scanner-bridge</id>
+			            <phase>prepare-package</phase>
+			            <goals>
+			                <goal>exec</goal>
+			            </goals>
+			            <configuration>
+			                <executable>dotnet</executable>
+			                <workingDirectory>${project.basedir}/scanner-bridge</workingDirectory>
+			                <arguments>
+			                    <argument>restore</argument>
+			                    <argument>scanner-bridge.csproj</argument>
+			                    <argument>--runtime</argument>
+			                    <argument>${scanner.runtime}</argument>
+			                </arguments>
+			            </configuration>
+			        </execution>
+			
+			        <!-- Scanner-Bridge kompilieren -->
+			        <execution>
+			            <id>build-scanner-bridge</id>
+			            <phase>prepare-package</phase>
+			            <goals>
+			                <goal>exec</goal>
+			            </goals>
+			            <configuration>
+			                <executable>dotnet</executable>
+			                <workingDirectory>${project.basedir}/scanner-bridge</workingDirectory>
+			                <arguments>
+			                    <argument>publish</argument>
+			                    <argument>scanner-bridge.csproj</argument>
+			                    <argument>--configuration</argument>
+			                    <argument>Release</argument>
+			                    <argument>--runtime</argument>
+			                    <argument>${scanner.runtime}</argument>
+			                    <argument>--self-contained</argument>
+			                    <argument>true</argument>
+			                    <argument>--no-restore</argument>
+			                    <argument>--output</argument>
+			                    <argument>${project.build.directory}/plugin/scanner/${scanner.runtime}</argument>
+			                </arguments>
+			            </configuration>
+			        </execution>
+			
+			    </executions>
+			</plugin>
 
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>exec-maven-plugin</artifactId>
-                <version>3.5.0</version>
-                <executions>
-                    <execution>
-                        <id>build-scanner-bridge</id>
-                        <phase>prepare-package</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <executable>dotnet</executable>
-                            <workingDirectory>${project.basedir}/scanner-bridge</workingDirectory>
-                            <arguments>
-                                <argument>publish</argument>
-                                <argument>scanner-bridge.csproj</argument>
-                                <argument>--configuration</argument>
-                                <argument>Release</argument>
-                                <argument>--runtime</argument>
-                                <argument>${scanner.runtime}</argument>
-                                <argument>--self-contained</argument>
-                                <argument>true</argument>
-                                <argument>--no-restore</argument>
-                                <argument>--output</argument>
-                                <argument>${project.build.directory}/plugin/scanner/${scanner.runtime}</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
 
             <!-- ================================================= -->
             <!-- Plugin-Abhängigkeiten                             -->
@@ -277,6 +301,25 @@
 			            </configuration>
 			        </execution>
 			    </executions>
+			</plugin>
+			
+			<!-- ================================================= -->
+			<!-- Clean .NET Build-Artefakte                        -->
+			<!-- ================================================= -->
+			<plugin>
+			    <groupId>org.apache.maven.plugins</groupId>
+			    <artifactId>maven-clean-plugin</artifactId>
+			    <version>3.4.1</version>
+			    <configuration>
+			        <filesets>
+			            <fileset>
+			                <directory>${project.basedir}/scanner-bridge/bin</directory>
+			            </fileset>
+			            <fileset>
+			                <directory>${project.basedir}/scanner-bridge/obj</directory>
+			            </fileset>
+			        </filesets>
+			    </configuration>
 			</plugin>
         </plugins>
     </build>
@@ -404,6 +447,13 @@
 		
 		        </plugins>
 		    </build>
+		</profile>
+		
+		<profile>
+		    <id>release</id>
+		    <properties>
+		        <scanner.runtimes>linux-x64;win-x64</scanner.runtimes>
+		    </properties>
 		</profile>
 
     </profiles>

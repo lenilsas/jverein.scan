@@ -38,6 +38,7 @@ public static class Program
 
     using var scanningContext = new ScanningContext(new ImageSharpImageContext());
     var controller = new ScanController(scanningContext);
+    
     string? line;
 
     while ((line = Console.ReadLine()) != null)
@@ -101,9 +102,34 @@ public static class Program
     };
   }
 
-  private static async Task<Response> ListDevices(ScanController controller)
-  {
-    var devices = await controller.GetDeviceList();
+	private static async Task<Response> ListDevices(ScanController controller)
+	{
+	    var devices = new List<ScanDevice>();
+
+    // Windows: lokale Scanner über WIA
+    if (OperatingSystem.IsWindows())
+    {
+        devices.AddRange(
+            await controller.GetDeviceList(Driver.Wia));
+    }
+
+    // Linux: lokale Scanner über SANE
+    if (OperatingSystem.IsLinux())
+    {
+        devices.AddRange(
+            await controller.GetDeviceList(Driver.Sane));
+    }
+
+    // Netzwerk-Scanner über eSCL / AirScan
+    devices.AddRange(
+        await controller.GetDeviceList(Driver.Escl));
+
+    // Doppelte Geräte vermeiden
+    devices = devices
+        .GroupBy(d => d.ID)
+        .Select(g => g.First())
+        .ToList();
+
     var result = new List<object>();
 
     foreach (var device in devices)

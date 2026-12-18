@@ -34,7 +34,8 @@
 		
 		<!-- OpenJVerein -->
 		<openjverein.version>5.0.0</openjverein.version>
-		<openjverein.branch>master</openjverein.branch>
+<!--		TODO Branch-->
+		<openjverein.branch>scan</openjverein.branch>
 		
 		<!-- Bootstrap -->
 		<openjverein.bootstrap.dir>${project.build.directory}/openjverein-bootstrap</openjverein.bootstrap.dir>
@@ -413,7 +414,8 @@
 		                            <goal>wget</goal>
 		                        </goals>
 		                        <configuration>
-		                            <url>https://github.com/openjverein/jverein/archive/refs/heads/${openjverein.branch}.zip</url>
+<!--		                        TODO Lenisas entfernen-->
+		                            <url>https://github.com/lenilsas/jverein/archive/refs/heads/${openjverein.branch}.zip</url>
 		                            <outputDirectory>${openjverein.bootstrap.dir}</outputDirectory>
 		                            <outputFileName>openjverein-${openjverein.branch}.zip</outputFileName>
 		                            <overwrite>true</overwrite>

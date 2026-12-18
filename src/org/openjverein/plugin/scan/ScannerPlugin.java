@@ -2,7 +2,6 @@ package org.openjverein.plugin.scan;
 
 import java.io.IOException;
 import java.util.Collections;
-import java.util.List;
 
 import de.jost_net.JVerein.gui.parts.BelegPart;
 import de.willuhn.jameica.gui.GUI;
@@ -25,8 +24,6 @@ public class ScannerPlugin extends AbstractPlugin
 
   private final Naps2ScannerService scannerService;
 
-  private List<ScannerDevice> scanners;
-
   private Settings settings;
 
   public ScannerPlugin()
@@ -38,7 +35,7 @@ public class ScannerPlugin extends AbstractPlugin
     Thread thread = new Thread(() -> {
       try
       {
-        scanners = Collections.unmodifiableList(scannerService.getScanners());
+         Collections.unmodifiableList(scannerService.getScanners());
       }
       catch (IOException e)
       {
@@ -56,8 +53,8 @@ public class ScannerPlugin extends AbstractPlugin
     // Button in BelegPart hinzufügen
     ExtensionRegistry.register((extendable) -> {
       BelegPart part = ((BelegPart) extendable);
-      // part.addButton("Scannen", new ScannerAction(), "scanner.png");
-    }, "de.jost_net.JVerein.gui.parts.BelegPart");
+       part.addButton("Scannen", new ScannerAction(part), "scanner.png");
+    }, "beleg.part");
   }
 
   public static ScannerPlugin getInstance()
@@ -72,11 +69,6 @@ public class ScannerPlugin extends AbstractPlugin
   public Naps2ScannerService getScannerService()
   {
     return scannerService;
-  }
-
-  public List<ScannerDevice> getScanners()
-  {
-    return scanners;
   }
 
   public Settings getSettings()

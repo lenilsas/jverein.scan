@@ -38,7 +38,7 @@ public class ConfigDialog extends AbstractDialog<Void>
 
   private final List<ScannerDevice> scanners;
 
-  public ConfigDialog() throws ApplicationException
+  public ConfigDialog() throws ApplicationException, IOException
   {
     super(POSITION_CENTER, true);
 
@@ -51,7 +51,7 @@ public class ConfigDialog extends AbstractDialog<Void>
     }
 
     settings = plugin.getSettings();
-    scanners = plugin.getScanners();
+    scanners = plugin.getScannerService().getScanners();
 
     setTitle("Scanner-Einstellungen");
     setSize(600, 350);

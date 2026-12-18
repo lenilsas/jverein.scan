@@ -17,6 +17,8 @@ import java.util.List;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import de.willuhn.logging.Logger;
+
 public class Naps2ScannerService
 {
 
@@ -122,6 +124,8 @@ public class Naps2ScannerService
 
     bridgeReader = new BufferedReader(new InputStreamReader(
         process.getInputStream(), StandardCharsets.UTF_8));
+
+    Logger.info("Scan-Bridge gestartet: " + bridge);
   }
 
   /**
@@ -225,6 +229,8 @@ public class Naps2ScannerService
         result.add(new ScannerDevice(id, name, driver, supportsFlatbed,
             supportsFeeder, supportsDuplex, supportsColor, supportsGrayscale,
             supportsBlackAndWhite));
+
+        Logger.info("Scanner gegefunden: " + name);
       }
     }
 
@@ -291,6 +297,9 @@ public class Naps2ScannerService
           + "erfolgreichen Scan, aber die PDF-Datei existiert nicht:\n"
           + result);
     }
+
+    Logger.info("Scan durchgeführt");
+
     return result;
   }
 

@@ -7,9 +7,9 @@ import java.nio.file.Path;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
+import de.jost_net.JVerein.gui.parts.BelegPart;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
-import de.willuhn.jameica.messaging.QueryMessage;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
 import de.willuhn.jameica.system.Settings;
@@ -20,6 +20,13 @@ import de.willuhn.util.ProgressMonitor;
 public class ScannerAction implements Action
 {
   private static final String PREFIX = "scanner.";
+
+  private final BelegPart part;
+
+  public ScannerAction(BelegPart part)
+  {
+    this.part = part;
+  }
 
   @Override
   public void handleAction(Object context) throws ApplicationException
@@ -49,25 +56,33 @@ public class ScannerAction implements Action
       }
     }
 
-    if (plugin.getScanners() == null)
+    try
     {
-      throw new ApplicationException("Scanner Noch nicht geladen.");
+      if (plugin.getScannerService().getScanners() == null)
+      {
+        throw new ApplicationException("Scanner Noch nicht geladen.");
+      }
+
+      final String id = scannerId;
+      ScannerDevice scanner = plugin.getScannerService().getScanners().stream()
+          .filter(s -> s.getId().equals(id)).findFirst().orElse(null);
+
+      if (scanner == null)
+      {
+        GUI.getStatusBar()
+            .setErrorText("Der konfigurierte Scanner wurde nicht gefunden.");
+        return;
+      }
+
+      ScanOptions options = createScanOptions(source, color, dpi);
+
+      startScan(plugin, scanner, options);
     }
-
-    final String id = scannerId;
-    ScannerDevice scanner = plugin.getScanners().stream()
-        .filter(s -> s.getId().equals(id)).findFirst().orElse(null);
-
-    if (scanner == null)
+    catch (IOException e)
     {
-      GUI.getStatusBar()
-          .setErrorText("Der konfigurierte Scanner wurde nicht gefunden.");
-      return;
+     Logger.error("Fehler beim lesen der Scanner",e);
+     throw new ApplicationException("Fehler beim lesen der Scanner: "+e.getMessage());
     }
-
-    ScanOptions options = createScanOptions(source, color, dpi);
-
-    startScan(plugin, scanner, options);
   }
 
   private ScanOptions createScanOptions(String source, String color, int dpi)
@@ -148,9 +163,7 @@ public class ScannerAction implements Action
           monitor.setStatus(ProgressMonitor.STATUS_DONE);
           monitor.setPercentComplete(100);
 
-          Application.getMessagingFactory()
-              .getMessagingQueue("jverein.beleg.add")
-              .queueMessage(new QueryMessage(result));
+          part.addFile(new String[] { result.toString() });
         }
         catch (IOException e)
         {
